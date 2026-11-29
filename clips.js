@@ -152,7 +152,7 @@ function setupGuide(){const url=BASE+'?clip=',S2=window.blockSheet;if(!S2)return
       <li>Add <b>Text</b> and paste the address below, then put the <b>URL Encoded Text</b> (URL-kodad text) right after it.</li>
       <li>Add <b>Open URLs</b> (Öppna URL:er).</li></ol>
     <div class="clipurl"><code>${esc(url)}</code><button class="btn-s" id="clipCopy">Copy</button></div>
-    <p class="sub">Then in Instagram: <b>Share → More → BLOCK</b>. The clip opens in Safari, not the app on your Home Screen, so sign in under Settings → Sync in Safari once. Saved clips then reach the app when it syncs.</p>`,
+    <p class="sub">Then in Instagram: <b>Share → More → BLOCK</b>. The clip opens in your phone’s default browser (Safari, Firefox…), not the app on your Home Screen, so sign in under Profile → Settings → Sync in that browser once. Saved clips then reach the app when it syncs.</p>`,
     sh=>{sh.querySelector('#clipCopy').onclick=async e=>{try{await navigator.clipboard.writeText(url);e.target.textContent='Copied';}catch(x){e.target.textContent='Select and copy';}};});}
 window.blockClipSetup=setupGuide;
 
