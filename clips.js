@@ -73,7 +73,7 @@ function clipDialog(url,id,after,opt){opt=opt||{};
     b.disabled=false;b.textContent='Fill in the rest for me';};
   setTimeout(()=>(q('clipU').value?q('clipN'):q('clipU')).focus(),50);
   d.onclick=ev=>{const a=ev.target.dataset&&ev.target.dataset.d;if(!a&&ev.target!==d)return;
-    if(a==='save'){if(opt.block)return;const v=linkIn(q('clipU').value),n=q('clipN').value.trim();
+    if(a==='save'){if(ev.target.disabled)return;const v=linkIn(q('clipU').value),n=q('clipN').value.trim();
       if(!v){q('clipE').textContent='Paste the link to the clip.';return;}
       if(!n){q('clipE').textContent='Give the clip a name.';q('clipN').focus();return;}
       const k=id||('ig_'+uid());
@@ -82,6 +82,7 @@ function clipDialog(url,id,after,opt){opt=opt||{};
       EX[k]=S.clips[k];save();d.remove();after&&after(k);return;}
     if(a==='del'){delete S.clips[id];delete EX[id];save();d.remove();after&&after(null);return;}
     d.remove();};
+  return d;
 }
 async function addFromClipboard(after){
   let t='';try{t=await navigator.clipboard.readText();}catch(e){}
@@ -157,12 +158,20 @@ window.blockClipSetup=setupGuide;
 
 /* ----- arriving with a link: ?clip=… (Shortcut) or ?url= / ?text= (share sheet) ----- */
 const qs=new URLSearchParams(location.search),inc=qs.get('clip')||qs.get('url')||linkIn(qs.get('text'))||'';
-if(inc){history.replaceState(null,'',location.pathname);
-  /* this copy may be days old (Safari): let the first sync bring it up to date before saving,
-     or an old copy would win over newer settings from the app */
-  const open=async()=>{const Y=window.BLOCK_SYNC;let note='',block=false;
-    if(!Y||!Y.signedIn())note='Not signed in here, so the clip stays in this browser. Sign in under Settings → Sync to get it in the app on your other devices.';
-    else if(!(await Y.ready(10000))){note='Could not reach sync, so this copy may be out of date. Open the link again when you are online.';block=true;}
-    clipDialog(linkIn(inc)||inc,null,()=>{show('library');renderLibrary();},{note,block});};
+if(inc||qs.has('clip')){history.replaceState(null,'',location.pathname);
+  /* open the dialog at once; if signed in, keep Save off until the first sync has brought this
+     copy up to date (it may be days old in the browser), or an old copy would win over newer settings */
+  const open=async()=>{const Y=window.BLOCK_SYNC,link=linkIn(inc)||inc;
+    let signed=false;try{signed=!!(Y&&Y.signedIn());}catch(e){}
+    const wait=signed&&typeof Y.ready==='function';
+    const note=!link?'No link came through from the Shortcut. Paste it here, or share the post again.'
+      :!signed?'Not signed in here, so the clip stays in this browser. Sign in under Profile → Settings → Sync to get it in the app.'
+      :wait?'Syncing first…':'';
+    const d=clipDialog(link,null,()=>{show('library');renderLibrary();},{note,block:wait});
+    if(!wait||!d)return;
+    let ok=false;try{ok=await Y.ready(10000);}catch(e){}
+    const n=d.querySelector('.clipnote'),b=d.querySelector('[data-d="save"]');
+    if(ok){if(n)n.remove();if(b)b.disabled=false;}
+    else if(n)n.textContent='Could not reach sync, so this copy may be out of date. Open the link again when you are online.';};
   setTimeout(open,400);}
 })();
