@@ -24,20 +24,29 @@ begin
 end $$;
 
 -- The Shortcut (no login): adds one clip to the inbox of the row that holds this key.
+-- It sends the whole Instagram embed page as `page`; the cover and caption are cut out
+-- here, since picking them out on the phone proved unreliable. Nothing is fetched from here.
 -- Returns the line the Shortcut shows as a notification.
-create or replace function public.block_clip_add(k text, link text, img text default null, cap text default null) returns text
+drop function if exists public.block_clip_add(text, text, text, text);
+create or replace function public.block_clip_add(k text, link text, img text default null, cap text default null, page text default null) returns text
 language plpgsql security definer set search_path = public as $$
-declare n int;
+declare n int; i text := coalesce(img, ''); c text := coalesce(cap, ''); p text := left(coalesce(page, ''), 2000000);
 begin
   if k is null or length(k) <> 32 then return 'BLOCK: this Shortcut has no key. Set it up again.'; end if;
   if link is null or link !~ '^https?://' or length(link) > 600 then return 'BLOCK: no link came through. Share the post again.'; end if;
   select count(*) into n from public.block_state s, jsonb_object_keys(s.clip_inbox) where s.clip_key = k;
   if n >= 100 then return 'BLOCK: open the app first, 100 clips are waiting.'; end if;
+  if p <> '' then
+    if i = '' then i := coalesce(substring(p from 'EmbeddedMediaImage"[^>]*src="([^"]+)"'), ''); end if;
+    if c = '' then c := coalesce(substring(p from '<div class="Caption">(.*?)<div class="CaptionComments'), ''); end if;
+    -- the phone may hand over the page as plain text: keep its start, the app finds the name in it
+    if c = '' and position('<html' in left(p, 3000)) = 0 then c := left(p, 1500); end if;
+  end if;
   update public.block_state
      set clip_inbox = clip_inbox || jsonb_build_object(
            (extract(epoch from clock_timestamp()) * 1000)::bigint::text || substr(md5(random()::text), 1, 4),
-           jsonb_build_object('v', link, 'img', left(coalesce(img, ''), 2000), 'cap', left(coalesce(cap, ''), 4000),
-                              't', (extract(epoch from now()) * 1000)::bigint))
+           jsonb_build_object('v', link, 'img', left(i, 2000), 'cap', left(c, 4000),
+                              'pl', length(p), 't', (extract(epoch from now()) * 1000)::bigint))
    where clip_key = k;
   get diagnostics n = row_count;
   if n = 0 then return 'BLOCK: this Shortcut''s key is not known. Set it up again.'; end if;
@@ -51,8 +60,8 @@ language sql security definer set search_path = public as $$
 $$;
 
 revoke all on function public.block_clip_key() from public;
-revoke all on function public.block_clip_add(text, text, text, text) from public;
+revoke all on function public.block_clip_add(text, text, text, text, text) from public;
 revoke all on function public.block_clip_done(text[]) from public;
 grant execute on function public.block_clip_key() to authenticated;
-grant execute on function public.block_clip_add(text, text, text, text) to anon, authenticated;
+grant execute on function public.block_clip_add(text, text, text, text, text) to anon, authenticated;
 grant execute on function public.block_clip_done(text[]) to authenticated;

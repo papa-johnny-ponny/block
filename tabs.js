@@ -112,7 +112,9 @@ body.hedit .hmod.drag>.hmh{cursor:grabbing;color:#fff}
 .nwrow b{display:block;font-size:16px;line-height:1.3}
 .nwrow small{display:block;color:var(--dim);font-size:14px;line-height:1.45;margin-top:3px}
 .nwrow .chev{color:var(--dim-2);font-size:20px;align-self:center}
-#v-news>.title{margin:14px 0 18px}`;
+#v-news>.title{margin:14px 0 18px}
+/* the Library has its own tab: hide Home's old row (.sec sets display:flex, which beats [hidden]) */
+#v-home #toLibrary{display:none}`;
 document.head.appendChild(st);
 
 /* ---------- views: programs and news ---------- */

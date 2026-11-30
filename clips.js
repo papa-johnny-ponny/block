@@ -75,7 +75,11 @@ function thumbFrom(src){return new Promise(res=>{if(!src)return res(null);const 
 /* one clip in, or the one already saved for the same post (gets the cover/caption if it lacked them) */
 function addClip(link,cap,user,th,t){const sc=scOf(link);
   const old=sc&&Object.keys(S.clips).find(k=>scOf(S.clips[k].v)===sc);
-  if(old){const c=S.clips[old];if(th&&!c.th)c.th=th;if(cap&&!c.cap)c.cap=cap;return{k:old,old:true};}
+  if(old){const c=S.clips[old],bare=!c.cap&&/^(Instagram clip|Clip from @)/.test(c.n||'');
+    if(th&&!c.th)c.th=th;if(cap&&!c.cap)c.cap=cap;
+    /* saved earlier without a caption and never renamed: name it now */
+    if(bare&&cap){c.n=nameOf(cap)||(user?`Clip from @${user}`:c.n);c.auto=1;}
+    return{k:old,old:true,upd:bare&&!!cap};}
   const k='ig_'+uid(),n=nameOf(cap)||(user?`Clip from @${user}`:'')||'Instagram clip';
   /* pattern only when the words clearly say it; plane is left for AI or the user (a guess would just be Sagittal) */
   const pat=window.blockPat&&blockPat(cap||n);
@@ -265,7 +269,7 @@ async function pullInbox(){const Y=window.BLOCK_SYNC;if(pulling||!Y||!Y.signedIn
     const items=ids.map(id=>{const x=box[id]||{},{cap,user}=capOf(x.cap);return{link:linkIn(x.v),cap,user,img:imgOk(x.img),t:+x.t||Date.now()};});
     const ths=await Promise.all(items.map(x=>thumbFrom(x.img)));
     merge();const added=[];
-    items.forEach((x,i)=>{if(!x.link)return;const r=addClip(x.link,x.cap,x.user,ths[i],x.t);if(!r.old)added.push(r.k);});
+    items.forEach((x,i)=>{if(!x.link)return;const r=addClip(x.link,x.cap,x.user,ths[i],x.t);if((!r.old||r.upd)&&!added.includes(r.k))added.push(r.k);});
     save();
     await sbA('POST','/rest/v1/rpc/block_clip_done',{ids});   /* only these: one shared meanwhile stays */
     if(!added.length)return;
