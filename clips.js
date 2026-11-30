@@ -24,7 +24,18 @@ const css2=`
 .clipsteps{margin:6px 0 14px;padding-left:20px;color:#d6d6d9;line-height:1.5;font-size:15px}.clipsteps li{margin:0 0 8px}
 .clipurl{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
 .clipurl code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;color:#fff}
-.clipurl .btn-s{flex:0 0 auto}`;
+.clipurl .btn-s{flex:0 0 auto}
+.card.clipc{padding:12px 17px 12px 12px}
+.clipc .th{position:relative;width:54px;height:72px}
+.clipc .th .pl{position:absolute;right:5px;bottom:5px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center}
+.clipc .th .pl svg{width:8px;height:8px;margin-left:1px;fill:#fff}
+.clipc .cm{flex:1;min-width:0}
+.clipc .cm h3{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cliptoast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);z-index:60;display:flex;align-items:center;gap:12px;max-width:520px;margin:0 auto;padding:12px 12px 12px 16px;border-radius:16px;background:#f4f4f5;color:#000;font-size:15px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(0);opacity:1;transition:transform .22s cubic-bezier(.23,1,.32,1),opacity .22s cubic-bezier(.23,1,.32,1)}
+.cliptoast.out{transform:translateY(12px);opacity:0}
+.cliptoast span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cliptoast button{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:#000;color:#fff;font:inherit;font-size:14px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.cliptoast{transition:opacity .15s}.cliptoast.out{transform:none}}`;
 const st=document.createElement('style');st.textContent=css+css2;document.head.appendChild(st);
 
 const PLANES=['Sagittal','Frontal','Transverse'];
@@ -37,9 +48,57 @@ const linkIn=t=>{const m=String(t||'').match(/https?:\/\/\S+/);return m?m[0].rep
 function merge(){S.clips=S.clips||{};Object.keys(S.clips).forEach(k=>{EX[k]=S.clips[k];});}
 merge();
 
+/* ----- shared from the Shortcut: caption, name and a small cover image ----- */
+const scOf=u=>(String(u||'').match(/instagram\.com\/(?:p|reels?|tv)\/([\w-]+)/i)||[])[1]||'';
+const unent=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value;};
+/* the Shortcut sends the raw caption block from Instagram's embed page; keep the text */
+function capOf(h){if(!h)return{cap:'',user:''};let t=String(h).split(/<div class="CaptionComments/)[0];
+  const um=t.match(/class="CaptionUsername"[^>]*>([\s\S]*?)<\/a>/i),user=um?unent(um[1].replace(/<[^>]+>/g,'')).trim():'';
+  t=t.replace(/<a[^>]*class="CaptionUsername"[^>]*>[\s\S]*?<\/a>/i,'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'');
+  t=unent(t).replace(/[​‌‎‏⁠-⁤﻿]/g,'').replace(/[ \t]+/g,' ').replace(/\n\s*\n\s*\n+/g,'\n\n').trim();
+  return{cap:t.slice(0,1200),user};}
+function nameOf(cap){const lines=String(cap||'').split(/\n+/).map(l=>l.replace(/#[\p{L}\p{N}_]+|@[\w.]+/gu,'')
+    .replace(/[\p{Extended_Pictographic}\p{Cf}️]/gu,'').replace(/\s+/g,' ').replace(/^[\s\-–—:|•·.]+/,'').trim()).filter(l=>/\p{L}{3}/u.test(l));
+  let s=(lines[0]||'').split(/(?<=[.!?])\s/)[0].replace(/[\s.!?:,;–—-]+$/,'');
+  if(s.length>48)s=s.slice(0,48).replace(/\s+\S*$/,'')+'…';
+  return s?s[0].toUpperCase()+s.slice(1):'';}
+/* Instagram's image links expire after a few days, so keep a small copy */
+const imgOk=u=>{u=String(u||'').replace(/&amp;/g,'&');return /^https:\/\/[\w.-]+\.(fbcdn\.net|cdninstagram\.com)\//.test(u)?u:'';};
+function thumbFrom(src){return new Promise(res=>{if(!src)return res(null);const im=new Image(),to=setTimeout(()=>res(null),8000);im.crossOrigin='anonymous';
+  im.onload=()=>{clearTimeout(to);try{const W=120,H=160,c=document.createElement('canvas');c.width=W;c.height=H;
+      const r=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*r,h=im.naturalHeight*r;
+      c.getContext('2d').drawImage(im,(W-w)/2,(H-h)/2,w,h);res(c.toDataURL('image/jpeg',.72));}catch(e){res(null);}};
+  im.onerror=()=>{clearTimeout(to);res(null);};im.src=src;});}
+const PLAY='<span class="pl"><svg viewBox="0 0 8 10" aria-hidden="true"><path d="M0 0l8 5-8 5z"/></svg></span>';
+const clipThumb=c=>`<span class="th" aria-hidden="true">${c.th?`<img src="${c.th}" alt="">`:`<i>${esc(String(c.n||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</i>`}${PLAY}</span>`;
+
+let toastT=null;
+function toast(msg,label,fn){document.querySelectorAll('.cliptoast').forEach(x=>x.remove());clearTimeout(toastT);
+  const t=document.createElement('div');t.className='cliptoast out';t.setAttribute('role','status');
+  t.innerHTML=`<span>${esc(msg)}</span>${label?`<button type="button">${esc(label)}</button>`:''}`;
+  document.body.append(t);requestAnimationFrame(()=>t.classList.remove('out'));
+  if(label)t.querySelector('button').onclick=()=>{t.remove();fn&&fn();};
+  const bye=()=>{t.classList.add('out');setTimeout(()=>t.remove(),240);};
+  toastT=setTimeout(bye,label?6000:20000);return{bye,set:m=>{t.querySelector('span').textContent=m;}};}
+
+/* name, category, pattern, plane and steps from the caption, on a device that has AI connected */
+async function aiFill(k){const c=S.clips[k],A=window.blockAI;if(!c||!c.cap||!A||!A.ready())return false;
+  const r=await A.ask({system:A.SYS+' Classify an exercise from a social media post. If the text does not say what the exercise is, make the best guess and keep the name generic.',
+    prompt:`Link: ${c.v}\nPost text:\n${c.cap}\n\nGive a short exercise name (max 40 chars), its category, movement pattern, plane, and 3–5 short how-to steps.`,
+    schema:A.obj({name:A.str,category:{type:'string',enum:Object.keys(CAT)},pattern:{type:'string',enum:[...pats(),'']},plane:{type:'string',enum:PLANES},steps:A.arr(A.str)})});
+  const cur=S.clips[k];if(!cur||!cur.auto)return false;   /* edited meanwhile: keep the user's version */
+  if(r.name)cur.n=r.name.slice(0,48);if(CAT[r.category])cur.c=r.category;if(r.pattern)cur.pat=r.pattern;if(PLANES.includes(r.plane))cur.pl=r.plane;
+  if(r.steps&&r.steps.length)cur.st=r.steps.slice(0,6);cur.auto=0;EX[k]=cur;save();return true;}
+/* clips saved on the phone without AI get named here, once, when this device has AI (one short request each) */
+let aiBusy=false,aiTried={};
+async function aiPending(){if(aiBusy||!window.blockAI||!blockAI.ready())return;merge();
+  const ks=Object.keys(S.clips).filter(k=>S.clips[k].auto&&S.clips[k].cap&&!aiTried[k]).slice(0,3);if(!ks.length)return;
+  aiBusy=true;let any=false;for(const k of ks){aiTried[k]=1;try{any=(await aiFill(k))||any;}catch(e){}}aiBusy=false;
+  const lib=document.getElementById('v-library');if(any&&lib&&!lib.classList.contains('hide'))renderLibrary();}
+
 /* ----- add / edit dialog ----- */
 function clipDialog(url,id,after,opt){opt=opt||{};
-  merge();const c=id?S.clips[id]:{n:'',c:'bodyweight',pat:'',pl:'Sagittal',v:url||''};
+  merge();const c=id?S.clips[id]:Object.assign({n:'',c:'bodyweight',pat:'',pl:'Sagittal',v:url||''},opt.pre||{});
   const d=document.createElement('div');d.className='lgdlg clipdlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','clipT');
   d.innerHTML=`<div><h3 id="clipT">${id?'Edit clip':'Save clip'}</h3><p>Name it and say what kind of exercise it is, so it shows up in the right place.</p>${opt.note?`<p class="clipnote">${esc(opt.note)}</p>`:''}
     <label>Link<input id="clipU" inputmode="url" autocomplete="off" placeholder="https://www.instagram.com/reel/…" value="${esc(c.v||'')}"></label>
@@ -78,7 +137,7 @@ function clipDialog(url,id,after,opt){opt=opt||{};
       if(!n){q('clipE').textContent='Give the clip a name.';q('clipN').focus();return;}
       const k=id||('ig_'+uid());
       S.clips[k]={n,c:q('clipC').value,pat:q('clipP').value||null,pl:q('clipL').value,v,src:isIG(v)?'ig':'link',t:(c.t||Date.now()),
-        cap:q('clipX').value.trim()||null,st:aiSteps||c.st||null};
+        cap:q('clipX').value.trim()||null,st:aiSteps||c.st||null,th:(v===c.v&&c.th)||null,auto:0};
       EX[k]=S.clips[k];save();d.remove();after&&after(k);return;}
     if(a==='del'){delete S.clips[id];delete EX[id];save();d.remove();after&&after(null);return;}
     d.remove();};
@@ -98,14 +157,15 @@ renderLibrary=function(){merge();_lib();
   w.innerHTML=`<div class="cliphead"><p class="grp">Saved clips</p><button class="clipadd" id="clipAdd">+ Add clip</button></div>
     <button class="clipsetup" id="clipSetup">Share straight from Instagram · set up</button>
     ${ids.length?'':'<p class="cliphint">In Instagram, tap Share → Copy link, then tap Add clip here. The link is read from your clipboard.</p>'}`;
-  ids.forEach(id=>{const c=S.clips[id],b=document.createElement('button');b.className='card';
-    b.innerHTML=`<span class="cm"><h3>${esc(c.n)}</h3><p>${[catName(c.c),c.pat,c.pl].filter(Boolean).map(esc).join(' · ')}</p></span><span class="chev">›</span>`;
+  ids.forEach(id=>{const c=S.clips[id],b=document.createElement('button');b.className='card clipc';
+    b.innerHTML=`${clipThumb(c)}<span class="cm"><h3>${esc(c.n)}</h3><p>${[catName(c.c),c.pat,c.pl].filter(Boolean).map(esc).join(' · ')}</p></span><span class="chev">›</span>`;
     b.onclick=()=>window.exOpen?exOpen(exOf({id})):openSheet(exOf({id}),null);w.appendChild(b);});
   box.prepend(w);
   /* category groups below should not list clips a second time */
   box.querySelectorAll(':scope>.card').forEach(b=>{const h=b.querySelector('h3');if(h&&ids.some(id=>S.clips[id].n===h.textContent))b.remove();});
   w.querySelector('#clipAdd').onclick=()=>addFromClipboard(()=>renderLibrary());
   w.querySelector('#clipSetup').onclick=setupGuide;
+  setTimeout(aiPending,1200);
 };
 
 /* ----- swap: a "Saved clips" group under the same-category list ----- */
@@ -159,19 +219,31 @@ window.blockClipSetup=setupGuide;
 /* ----- arriving with a link: ?clip=… (Shortcut) or ?url= / ?text= (share sheet) ----- */
 const qs=new URLSearchParams(location.search),inc=qs.get('clip')||qs.get('url')||linkIn(qs.get('text'))||'';
 if(inc||qs.has('clip')){history.replaceState(null,'',location.pathname);
-  /* open the dialog at once; if signed in, keep Save off until the first sync has brought this
-     copy up to date (it may be days old in the browser), or an old copy would win over newer settings */
-  const open=async()=>{const Y=window.BLOCK_SYNC,link=linkIn(inc)||inc;
+  const toLib=()=>{show('library');renderLibrary();};
+  const open=async()=>{const Y=window.BLOCK_SYNC,link=linkIn(inc)||inc,{cap,user}=capOf(qs.get('cap')),img=imgOk(qs.get('img'));
+    const pre={n:nameOf(cap)||(user?`Clip from @${user}`:''),cap};
+    if(!link)return clipDialog('',null,toLib,{note:'No link came through from the Shortcut. Paste it here, or share the post again.'});
     let signed=false;try{signed=!!(Y&&Y.signedIn());}catch(e){}
-    const wait=signed&&typeof Y.ready==='function';
-    const note=!link?'No link came through from the Shortcut. Paste it here, or share the post again.'
-      :!signed?'Not signed in here, so the clip stays in this browser. Sign in under Profile → Settings → Sync to get it in the app.'
-      :wait?'Syncing first…':'';
-    const d=clipDialog(link,null,()=>{show('library');renderLibrary();},{note,block:wait});
-    if(!wait||!d)return;
-    let ok=false;try{ok=await Y.ready(10000);}catch(e){}
-    const n=d.querySelector('.clipnote'),b=d.querySelector('[data-d="save"]');
-    if(ok){if(n)n.remove();if(b)b.disabled=false;}
-    else if(n)n.textContent='Could not reach sync, so this copy may be out of date. Open the link again when you are online.';};
+    const thumbP=thumbFrom(img);
+    /* signed out: the clip would only live in this browser, so ask instead of saving quietly */
+    if(!signed){const d=clipDialog(link,null,k=>{thumbP.then(th=>{if(k&&th&&S.clips[k]&&!S.clips[k].th){S.clips[k].th=th;save();}toLib();});},
+        {pre,note:'Not signed in here, so the clip stays in this browser. Sign in under Profile → Settings → Sync to get it in the app.'});return;}
+    /* signed in: wait for the first sync so this (maybe days old) copy is current before writing,
+       or an old copy would win over newer settings from the app */
+    const tt=toast('Saving clip…');
+    let ok=true;if(typeof Y.ready==='function'){ok=false;try{ok=await Y.ready(10000);}catch(e){}}
+    if(!ok){tt.bye();return clipDialog(link,null,toLib,{pre,note:'Could not reach sync, so this copy may be out of date. Share the clip again when you are online.',block:true});}
+    merge();const th=await thumbP,sc=scOf(link);
+    const old=sc&&Object.keys(S.clips).find(k=>scOf(S.clips[k].v)===sc);
+    if(old){const c=S.clips[old];if(th&&!c.th)c.th=th;if(cap&&!c.cap)c.cap=cap;save();toLib();
+      toast(`Already saved · ${c.n}`,'Open',()=>exOpen(exOf({id:old})));return;}
+    const k='ig_'+uid(),n=pre.n||'Instagram clip',guess=cap||n;
+    const pat=window.blockPat&&blockPat(guess),pl=window.blockPlane&&blockPlane(guess);
+    S.clips[k]={n,c:'bodyweight',pat:pat&&pat!=='Other'&&pats().includes(pat)?pat:null,pl:PLANES.includes(pl)?pl:'Sagittal',v:link,src:isIG(link)?'ig':'link',
+      t:Date.now(),cap:cap||null,st:null,th:th||null,auto:cap?1:0};
+    EX[k]=S.clips[k];save();toLib();
+    const edit=()=>clipDialog(S.clips[k].v,k,x=>{toLib();if(x)exOpen(exOf({id:x}));});
+    const t2=toast(`Saved · ${n}`,'Edit',edit);
+    if(cap&&window.blockAI&&blockAI.ready()){aiTried[k]=1;try{if(await aiFill(k)){renderLibrary();t2.set(`Saved · ${S.clips[k].n}`);}}catch(e){}}};
   setTimeout(open,400);}
 })();
