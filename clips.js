@@ -72,6 +72,16 @@ function thumbFrom(src){return new Promise(res=>{if(!src)return res(null);const 
       const r=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*r,h=im.naturalHeight*r;
       c.getContext('2d').drawImage(im,(W-w)/2,(H-h)/2,w,h);res(c.toDataURL('image/jpeg',.72));}catch(e){res(null);}};
   im.onerror=()=>{clearTimeout(to);res(null);};im.src=src;});}
+/* one clip in, or the one already saved for the same post (gets the cover/caption if it lacked them) */
+function addClip(link,cap,user,th,t){const sc=scOf(link);
+  const old=sc&&Object.keys(S.clips).find(k=>scOf(S.clips[k].v)===sc);
+  if(old){const c=S.clips[old];if(th&&!c.th)c.th=th;if(cap&&!c.cap)c.cap=cap;return{k:old,old:true};}
+  const k='ig_'+uid(),n=nameOf(cap)||(user?`Clip from @${user}`:'')||'Instagram clip';
+  /* pattern only when the words clearly say it; plane is left for AI or the user (a guess would just be Sagittal) */
+  const pat=window.blockPat&&blockPat(cap||n);
+  S.clips[k]={n,c:'bodyweight',pat:pat&&pat!=='Other'&&pats().includes(pat)?pat:null,pl:null,v:link,src:isIG(link)?'ig':'link',
+    t:t||Date.now(),cap:cap||null,st:null,th:th||null,auto:cap?1:0};
+  EX[k]=S.clips[k];return{k,old:false};}
 const PLAY='<span class="pl"><svg viewBox="0 0 8 10" aria-hidden="true"><path d="M0 0l8 5-8 5z"/></svg></span>';
 const clipThumb=c=>`<span class="th" aria-hidden="true">${c.th?`<img src="${c.th}" alt="">`:`<i>${esc(String(c.n||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</i>`}${PLAY}</span>`;
 
@@ -205,18 +215,20 @@ const _show=show;show=function(v){merge();_show(v);};
 
 /* ----- iPhone: a Shortcut in the share sheet opens BLOCK with ?clip=<link> ----- */
 const BASE=location.origin+location.pathname;
-function setupGuide(){const url=BASE+'?clip=',S2=window.blockSheet;if(!S2)return;
-  S2.open(`<h3>Share from Instagram</h3><p class="sub">iPhone can’t list web apps in the share sheet, so a Shortcut does it. Set it up once (the Swedish names are in brackets and may differ slightly):</p>
-    <ol class="clipsteps">
-      <li>Open <b>Shortcuts</b> (Genvägar), tap <b>+</b> and name the shortcut <b>BLOCK</b>.</li>
-      <li>Tap <b>ⓘ</b> and turn on <b>Show in Share Sheet</b> (Visa i delningsblad). Let it receive <b>URLs</b> and <b>Text</b>.</li>
-      <li>Add <b>Get URLs from Input</b> (Hämta URL:er från indata).</li>
-      <li>Add <b>URL Encode</b> (URL-koda) and encode the URLs from the step above.</li>
-      <li>Add <b>Text</b> and paste the address below, then put the <b>URL Encoded Text</b> (URL-kodad text) right after it.</li>
-      <li>Add <b>Open URLs</b> (Öppna URL:er).</li></ol>
-    <div class="clipurl"><code>${esc(url)}</code><button class="btn-s" id="clipCopy">Copy</button></div>
-    <p class="sub">Then in Instagram: <b>Share → More → BLOCK</b>. The clip opens in your phone’s default browser (Safari, Firefox…), not the app on your Home Screen, so sign in under Profile → Settings → Sync in that browser once. Saved clips then reach the app when it syncs.</p>`,
-    sh=>{sh.querySelector('#clipCopy').onclick=async e=>{try{await navigator.clipboard.writeText(url);e.target.textContent='Copied';}catch(x){e.target.textContent='Select and copy';}};});}
+function setupGuide(){const S2=window.blockSheet;if(!S2)return;const Y=window.BLOCK_SYNC,signed=!!(Y&&Y.signedIn());
+  S2.open(`<h3>Share from Instagram</h3><p class="sub">The <b>BLOCK</b> Shortcut sends a shared post straight to your account, without opening a browser. It shows up here, named and with a cover, the next time you open BLOCK.</p>
+    ${signed?`<ol class="clipsteps">
+      <li>Tap <b>Copy key</b>.</li>
+      <li>Tap <b>Get the Shortcut</b>, add it, and paste the key when Shortcuts asks for it.</li>
+      <li>In Instagram: <b>Share → More → BLOCK</b> (Dela → Mer → BLOCK).</li></ol>
+    <div class="clipurl"><code id="clipKey">Loading key…</code><button class="btn-s" id="clipCopy" disabled>Copy key</button></div>
+    <a class="btn-s" style="display:block;text-align:center;margin-top:10px;text-decoration:none" href="${esc(BASE+'BLOCK.shortcut')}" target="_blank" rel="noopener">Get the Shortcut</a>
+    <p class="sub">Keep the key to yourself: anyone with it can add clips to your list.</p>`
+    :`<p class="sub">Sign in first under Profile → Settings → Sync, so shared clips have an account to go to.</p>`}`,
+    sh=>{if(!signed)return;const kEl=sh.querySelector('#clipKey'),b=sh.querySelector('#clipCopy');let key='';
+      sbA('POST','/rest/v1/rpc/block_clip_key',{}).then(k=>{key=k||'';kEl.textContent=key||'No key';b.disabled=!key;})
+        .catch(()=>{kEl.textContent='Could not load the key. Check your connection.';});
+      b.onclick=async()=>{try{await navigator.clipboard.writeText(key);b.textContent='Copied';}catch(x){b.textContent='Select and copy';}};});}
 window.blockClipSetup=setupGuide;
 
 /* ----- arriving with a link: ?clip=… (Shortcut) or ?url= / ?text= (share sheet) ----- */
@@ -233,18 +245,38 @@ if(inc||qs.has('clip')){history.replaceState(null,'',location.pathname);
     const tt=toast('Saving clip…');
     let ok=true;if(signed&&typeof Y.ready==='function'){ok=false;try{ok=await Y.ready(10000);}catch(e){}}
     if(!ok){tt.bye();return clipDialog(link,null,toLib,{pre,note:'Could not reach sync, so this copy may be out of date. Share the clip again when you are online.',block:true});}
-    merge();const th=await thumbP,sc=scOf(link);
-    const old=sc&&Object.keys(S.clips).find(k=>scOf(S.clips[k].v)===sc);
-    if(old){const c=S.clips[old];if(th&&!c.th)c.th=th;if(cap&&!c.cap)c.cap=cap;save();toLib();
-      toast(`Already saved · ${c.n}`,'Open',()=>exOpen(exOf({id:old})));return;}
-    const k='ig_'+uid(),n=pre.n||'Instagram clip',guess=cap||n;
-    /* pattern only when the words clearly say it; plane is left for AI or the user (a guess would just be Sagittal) */
-    const pat=window.blockPat&&blockPat(guess);
-    S.clips[k]={n,c:'bodyweight',pat:pat&&pat!=='Other'&&pats().includes(pat)?pat:null,pl:null,v:link,src:isIG(link)?'ig':'link',
-      t:Date.now(),cap:cap||null,st:null,th:th||null,auto:cap?1:0};
-    EX[k]=S.clips[k];save();toLib();tt.bye();
-    const edit=()=>clipDialog(S.clips[k].v,k,x=>{toLib();if(x)exOpen(exOf({id:x}));});
-    const t2=toast(signed?`Saved · ${n}`:`Saved in this browser only · sign in to sync`,'Edit',edit);
+    const th=await thumbP;merge();const r=addClip(link,cap,user,th);save();toLib();tt.bye();
+    if(r.old){toast(`Already saved · ${S.clips[r.k].n}`,'Open',()=>exOpen(exOf({id:r.k})));return;}
+    const k=r.k,edit=()=>clipDialog(S.clips[k].v,k,x=>{toLib();if(x)exOpen(exOf({id:x}));});
+    const t2=toast(signed?`Saved · ${S.clips[k].n}`:`Saved in this browser only · sign in to sync`,'Edit',edit);
     if(cap&&window.blockAI&&blockAI.ready()){aiTried[k]=1;try{if(await aiFill(k)){renderLibrary();t2.set(`Saved · ${S.clips[k].n}`);}}catch(e){}}};
   setTimeout(open,400);}
+
+/* ----- inbox: the Shortcut sends clips straight to the account, so they reach the
+   Home Screen app without a browser. Picked up when the app opens or comes back. ----- */
+async function sbA(method,path,body){const Y=window.BLOCK_SYNC,tk=await Y.token();if(!tk)throw new Error('signed out');
+  const r=await fetch(Y.url+path,{method,headers:{apikey:Y.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const t=await r.text();if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e;}return t?JSON.parse(t):null;}
+let pulling=false;
+async function pullInbox(){const Y=window.BLOCK_SYNC;if(pulling||!Y||!Y.signedIn()||!navigator.onLine)return;pulling=true;
+  try{if(!(await Y.ready(10000)))return;   /* same rule as above: never write on a stale copy */
+    const rows=await sbA('GET','/rest/v1/block_state?select=clip_inbox'),box=(rows&&rows[0]&&rows[0].clip_inbox)||{};
+    const ids=Object.keys(box).sort();if(!ids.length)return;
+    const items=ids.map(id=>{const x=box[id]||{},{cap,user}=capOf(x.cap);return{link:linkIn(x.v),cap,user,img:imgOk(x.img),t:+x.t||Date.now()};});
+    const ths=await Promise.all(items.map(x=>thumbFrom(x.img)));
+    merge();const added=[];
+    items.forEach((x,i)=>{if(!x.link)return;const r=addClip(x.link,x.cap,x.user,ths[i],x.t);if(!r.old)added.push(r.k);});
+    save();
+    await sbA('POST','/rest/v1/rpc/block_clip_done',{ids});   /* only these: one shared meanwhile stays */
+    if(!added.length)return;
+    const lib=document.getElementById('v-library');if(lib&&!lib.classList.contains('hide'))renderLibrary();
+    const one=added.length===1,t=toast(one?`New clip · ${S.clips[added[0]].n}`:`${added.length} new clips from Instagram`,one?'Open':'Show',
+      ()=>{if(one)exOpen(exOf({id:added[0]}));else{show('library');renderLibrary();}});
+    if(window.blockAI&&blockAI.ready()){let any=false;for(const k of added.slice(0,3)){aiTried[k]=1;try{any=(await aiFill(k))||any;}catch(e){}}
+      if(any){if(one)t.set(`New clip · ${S.clips[added[0]].n}`);if(lib&&!lib.classList.contains('hide'))renderLibrary();}}
+  }catch(e){}finally{pulling=false;}}
+window.blockClipPull=pullInbox;
+setTimeout(pullInbox,1500);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(pullInbox,600);});
+try{window.BLOCK_SYNC.onSignIn.push(()=>setTimeout(pullInbox,3000));}catch(e){}
 })();
