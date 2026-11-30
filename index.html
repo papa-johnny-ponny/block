@@ -2944,8 +2944,8 @@ function addExercise(name,c){
 const _renderLibrary6=renderLibrary;
 renderLibrary=function(){_renderLibrary6();
   const box=document.getElementById('libAdd');
-  box.innerHTML=`<div class="bdnew" style="margin:0 0 18px"><div class="qrow"><input id="laName" placeholder="New exercise name" autocomplete="off"></div>
-    <select id="laCat" style="margin-top:8px">${Object.entries(CAT).map(([k,v])=>`<option value="${k}">${v[0].charAt(0)+v[0].slice(1).toLowerCase()}</option>`).join('')}</select>
+  box.innerHTML=`<div class="bdnew" style="margin:0 0 18px"><p class="grp lahd">Add your own exercise</p><div class="qrow"><input id="laName" placeholder="Exercise name" autocomplete="off" aria-label="Exercise name"></div>
+    <select id="laCat" style="margin-top:8px" aria-label="Category">${Object.entries(CAT).map(([k,v])=>`<option value="${k}">${v[0].charAt(0)+v[0].slice(1).toLowerCase()}</option>`).join('')}</select>
     <button class="btn-s" style="width:100%" id="laAdd">Add to library</button><p class="sub" id="laMsg" style="margin:8px 0 0"></p></div>`;
   document.getElementById('laAdd').onclick=()=>{const nm=document.getElementById('laName').value.trim();
     if(!nm){document.getElementById('laName').focus();return;}

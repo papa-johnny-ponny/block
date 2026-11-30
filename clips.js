@@ -38,7 +38,16 @@ const css2=`
 .cliptoast.out{transform:translateY(12px);opacity:0}
 .cliptoast span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cliptoast button{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:#000;color:#fff;font:inherit;font-size:14px;font-weight:700}
-@media (prefers-reduced-motion:reduce){.cliptoast{transition:opacity .15s}.cliptoast.out{transform:none}}`;
+@media (prefers-reduced-motion:reduce){.cliptoast{transition:opacity .15s}.cliptoast.out{transform:none}}
+#libList>#libFilt{margin:22px 0 2px}
+/* "add your own exercise": a field that reads as a field, a dropdown that shows it drops down, the button stays a button */
+#libAdd .lahd{margin:0 0 8px}
+#libAdd input,#libAdd select{width:100%;height:48px;padding:0 14px;background:transparent;border:1px solid #3a3a3e;border-radius:12px;color:#fff;font:inherit;font-size:16px;font-weight:500}
+#libAdd input::placeholder{color:var(--dim);font-weight:400}
+#libAdd select{-webkit-appearance:none;appearance:none;padding-right:44px;cursor:pointer;
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a8f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 15px center/16px}
+#libAdd input:focus,#libAdd select:focus{outline:none;border-color:var(--accent)}
+#libAdd select option{background:#161618;color:#fff}`;
 const st=document.createElement('style');st.textContent=css+css2;document.head.appendChild(st);
 
 const PLANES=['Sagittal','Frontal','Transverse'];
@@ -199,6 +208,8 @@ renderLibrary=function(){merge();_lib();
     b.innerHTML=`${clipThumb(c)}<span class="cm"><h3>${esc(c.n)}</h3><p>${[catName(c.c),c.pat,c.pl].filter(Boolean).map(esc).join(' · ')}</p></span><span class="chev">›</span>`;
     b.dataset.id=id;b.onclick=()=>window.exOpen?exOpen(exOf({id})):openSheet(exOf({id}),null);w.appendChild(b);});
   box.prepend(w);
+  /* the pattern/muscle chips filter the app's own exercises, so they sit right above them, under the clips */
+  const filt=document.getElementById('libFilt');if(filt)w.after(filt);
   /* category groups below should not list clips a second time */
   box.querySelectorAll(':scope>.card').forEach(b=>{const h=b.querySelector('h3');if(h&&ids.some(id=>S.clips[id].n===h.textContent))b.remove();});
   w.querySelector('#clipAdd').onclick=()=>addFromClipboard(()=>renderLibrary());
