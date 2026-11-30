@@ -98,7 +98,7 @@ async function aiPending(){if(aiBusy||!window.blockAI||!blockAI.ready())return;m
 
 /* ----- add / edit dialog ----- */
 function clipDialog(url,id,after,opt){opt=opt||{};
-  merge();const c=id?S.clips[id]:Object.assign({n:'',c:'bodyweight',pat:'',pl:'Sagittal',v:url||''},opt.pre||{});
+  merge();const c=id?S.clips[id]:Object.assign({n:'',c:'bodyweight',pat:'',pl:'',v:url||''},opt.pre||{});
   const d=document.createElement('div');d.className='lgdlg clipdlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','clipT');
   d.innerHTML=`<div><h3 id="clipT">${id?'Edit clip':'Save clip'}</h3><p>Name it and say what kind of exercise it is, so it shows up in the right place.</p>${opt.note?`<p class="clipnote">${esc(opt.note)}</p>`:''}
     <label>Link<input id="clipU" inputmode="url" autocomplete="off" placeholder="https://www.instagram.com/reel/…" value="${esc(c.v||'')}"></label>
@@ -106,8 +106,8 @@ function clipDialog(url,id,after,opt){opt=opt||{};
     <button type="button" class="clipadd" id="clipAI" style="margin-top:10px;background:none;color:#fff;border:1px solid var(--line)">Fill in the rest for me</button>
     <label>Name<input id="clipN" autocomplete="off" placeholder="e.g. Copenhagen plank" value="${esc(c.n||'')}"></label>
     <label>Category<select id="clipC">${Object.keys(CAT).map(k=>`<option value="${k}" ${k===c.c?'selected':''}>${catName(k)}</option>`).join('')}</select></label>
-    <div class="row"><label>Pattern<select id="clipP"><option value="">Not set</option>${pats().map(p=>`<option ${p===c.pat?'selected':''}>${p}</option>`).join('')}</select></label>
-    <label>Plane<select id="clipL">${PLANES.map(p=>`<option ${p===c.pl?'selected':''}>${p}</option>`).join('')}</select></label></div>
+    <div class="row"><label>Pattern<select id="clipP"><option value="">Pick a pattern</option>${pats().map(p=>`<option ${p===c.pat?'selected':''}>${p}</option>`).join('')}</select></label>
+    <label>Plane<select id="clipL"><option value="">Pick a plane</option>${PLANES.map(p=>`<option ${p===c.pl?'selected':''}>${p}</option>`).join('')}</select></label></div>
     <p class="err" id="clipE" role="alert"></p>
     <button class="go" data-d="save"${opt.block?' disabled':''}>Save clip</button>${id?'<button data-d="del">Remove clip</button>':''}<button data-d="x">Cancel</button></div>`;
   document.body.append(d);
@@ -136,7 +136,7 @@ function clipDialog(url,id,after,opt){opt=opt||{};
       if(!v){q('clipE').textContent='Paste the link to the clip.';return;}
       if(!n){q('clipE').textContent='Give the clip a name.';q('clipN').focus();return;}
       const k=id||('ig_'+uid());
-      S.clips[k]={n,c:q('clipC').value,pat:q('clipP').value||null,pl:q('clipL').value,v,src:isIG(v)?'ig':'link',t:(c.t||Date.now()),
+      S.clips[k]={n,c:q('clipC').value,pat:q('clipP').value||null,pl:q('clipL').value||null,v,src:isIG(v)?'ig':'link',t:(c.t||Date.now()),
         cap:q('clipX').value.trim()||null,st:aiSteps||c.st||null,th:(v===c.v&&c.th)||null,auto:0};
       EX[k]=S.clips[k];save();d.remove();after&&after(k);return;}
     if(a==='del'){delete S.clips[id];delete EX[id];save();d.remove();after&&after(null);return;}
@@ -225,25 +225,23 @@ if(inc||qs.has('clip')){history.replaceState(null,'',location.pathname);
     if(!link)return clipDialog('',null,toLib,{note:'No link came through from the Shortcut. Paste it here, or share the post again.'});
     let signed=false;try{signed=!!(Y&&Y.signedIn());}catch(e){}
     const thumbP=thumbFrom(img);
-    /* signed out: the clip would only live in this browser, so ask instead of saving quietly */
-    if(!signed){const d=clipDialog(link,null,k=>{thumbP.then(th=>{if(k&&th&&S.clips[k]&&!S.clips[k].th){S.clips[k].th=th;save();}toLib();});},
-        {pre,note:'Not signed in here, so the clip stays in this browser. Sign in under Profile → Settings → Sync to get it in the app.'});return;}
     /* signed in: wait for the first sync so this (maybe days old) copy is current before writing,
-       or an old copy would win over newer settings from the app */
+       or an old copy would win over newer settings from the app. Signed out it saves here and says so. */
     const tt=toast('Saving clip…');
-    let ok=true;if(typeof Y.ready==='function'){ok=false;try{ok=await Y.ready(10000);}catch(e){}}
+    let ok=true;if(signed&&typeof Y.ready==='function'){ok=false;try{ok=await Y.ready(10000);}catch(e){}}
     if(!ok){tt.bye();return clipDialog(link,null,toLib,{pre,note:'Could not reach sync, so this copy may be out of date. Share the clip again when you are online.',block:true});}
     merge();const th=await thumbP,sc=scOf(link);
     const old=sc&&Object.keys(S.clips).find(k=>scOf(S.clips[k].v)===sc);
     if(old){const c=S.clips[old];if(th&&!c.th)c.th=th;if(cap&&!c.cap)c.cap=cap;save();toLib();
       toast(`Already saved · ${c.n}`,'Open',()=>exOpen(exOf({id:old})));return;}
     const k='ig_'+uid(),n=pre.n||'Instagram clip',guess=cap||n;
-    const pat=window.blockPat&&blockPat(guess),pl=window.blockPlane&&blockPlane(guess);
-    S.clips[k]={n,c:'bodyweight',pat:pat&&pat!=='Other'&&pats().includes(pat)?pat:null,pl:PLANES.includes(pl)?pl:'Sagittal',v:link,src:isIG(link)?'ig':'link',
+    /* pattern only when the words clearly say it; plane is left for AI or the user (a guess would just be Sagittal) */
+    const pat=window.blockPat&&blockPat(guess);
+    S.clips[k]={n,c:'bodyweight',pat:pat&&pat!=='Other'&&pats().includes(pat)?pat:null,pl:null,v:link,src:isIG(link)?'ig':'link',
       t:Date.now(),cap:cap||null,st:null,th:th||null,auto:cap?1:0};
-    EX[k]=S.clips[k];save();toLib();
+    EX[k]=S.clips[k];save();toLib();tt.bye();
     const edit=()=>clipDialog(S.clips[k].v,k,x=>{toLib();if(x)exOpen(exOf({id:x}));});
-    const t2=toast(`Saved · ${n}`,'Edit',edit);
+    const t2=toast(signed?`Saved · ${n}`:`Saved in this browser only · sign in to sync`,'Edit',edit);
     if(cap&&window.blockAI&&blockAI.ready()){aiTried[k]=1;try{if(await aiFill(k)){renderLibrary();t2.set(`Saved · ${S.clips[k].n}`);}}catch(e){}}};
   setTimeout(open,400);}
 })();
