@@ -31,7 +31,7 @@ const css2=`
 .clipc .th .pl svg{width:8px;height:8px;margin-left:1px;fill:#fff}
 .clipc .cm{flex:1;min-width:0}
 .clipc .cm h3{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.cliptoast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);z-index:60;display:flex;align-items:center;gap:12px;max-width:520px;margin:0 auto;padding:12px 12px 12px 16px;border-radius:16px;background:#f4f4f5;color:#000;font-size:15px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(0);opacity:1;transition:transform .22s cubic-bezier(.23,1,.32,1),opacity .22s cubic-bezier(.23,1,.32,1)}
+.cliptoast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 164px);z-index:60;display:flex;align-items:center;gap:12px;max-width:520px;margin:0 auto;padding:12px 12px 12px 16px;border-radius:16px;background:#f4f4f5;color:#000;font-size:15px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(0);opacity:1;transition:transform .22s cubic-bezier(.23,1,.32,1),opacity .22s cubic-bezier(.23,1,.32,1)}
 .cliptoast.out{transform:translateY(12px);opacity:0}
 .cliptoast span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cliptoast button{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:#000;color:#fff;font:inherit;font-size:14px;font-weight:700}
