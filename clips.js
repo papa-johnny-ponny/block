@@ -192,7 +192,7 @@ function decorate(){
   const key=v.dataset.key;const c=key&&S.clips&&S.clips[key];
   const tab=v.querySelector('.extabs .on');if(!c||!tab||tab.dataset.t!=='about')return;
   if(v.querySelector('#clipEd'))return;
-  const link=v.querySelector('.exlink');const src=igEmbed(c.v);
+  const link=v.querySelector('.exlink');const src=v.querySelector('.igcrop')?null:igEmbed(c.v);   /* exp.js may already show the player */
   const h=(src?`<div class="igcrop"><iframe src="${src}" title="${esc(c.n)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" scrolling="no"></iframe></div>`:'')
     +`<a class="exlink" href="${esc(c.v)}" target="_blank" rel="noopener">Open ${isIG(c.v)?'on Instagram':'link'}</a>
      <p class="exdesc">${[catName(c.c),c.pat,c.pl].filter(Boolean).map(esc).join(' · ')} · <button class="exlink" id="clipEd" style="margin:0;padding:0;background:none">Edit clip</button></p>`;
