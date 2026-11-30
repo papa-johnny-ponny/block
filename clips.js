@@ -55,6 +55,8 @@ const css2=`
   box-shadow:0 calc(-1 * env(safe-area-inset-top,0px)) 0 var(--bg)}
 #v-library #libList>.grp::after{content:'';position:absolute;left:0;right:0;bottom:-12px;height:12px;background:linear-gradient(var(--bg),rgba(0,0,0,0));pointer-events:none}
 #v-library #libList>#libFilt+.grp{margin-top:0}
+/* the category name is the app's green tag, so groups read as labels, not loose caps text */
+#v-library #libList>.grp .pill{display:inline-block;font-size:13px;font-weight:700;line-height:1.2;letter-spacing:0;text-transform:none}
 #libList>#libFilt button{padding:8px 14px}
 /* "add your own exercise": a field that reads as a field, a dropdown that shows it drops down, the button stays a button */
 #libAdd input,#libAdd select{width:100%;height:48px;padding:0 14px;background:transparent;border:1px solid #3a3a3e;border-radius:12px;color:#fff;font:inherit;font-size:16px;font-weight:500}
