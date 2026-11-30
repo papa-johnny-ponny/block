@@ -16,7 +16,10 @@ const css=`
 .cliphead .grp{margin:0}
 .clipadd{padding:8px 14px;border-radius:999px;background:var(--accent);color:#000;font-size:14px;font-weight:700}
 .cliphint{color:var(--dim-2);font-size:13px;margin:0 0 6px;line-height:1.45}
-.exvid.ig{aspect-ratio:auto;height:min(620px,calc(100vh - 220px))}
+/* Instagram's embed: a 54px header, then the reel letterboxed (9:16) inside a 4:5 box as wide as the
+   frame. Make the frame 1/0.703 as wide and shift it so only the video shows, edge to edge */
+.igcrop{position:relative;width:min(100%,calc((100vh - 220px) * .5625));aspect-ratio:9/16;margin:0 auto 14px;overflow:hidden;border-radius:16px;background:#000}
+.igcrop iframe{position:absolute;top:-54px;left:-21.111%;width:142.222%;height:calc(100% + 260px);border:0}
 `;
 const css2=`
 .clipnote{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface-2);color:#e4e4e7;font-size:14px;line-height:1.45}
@@ -190,7 +193,7 @@ function decorate(){
   const tab=v.querySelector('.extabs .on');if(!c||!tab||tab.dataset.t!=='about')return;
   if(v.querySelector('#clipEd'))return;
   const link=v.querySelector('.exlink');const src=igEmbed(c.v);
-  const h=(src?`<div class="exvid ig"><iframe src="${src}" title="${esc(c.n)}" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`:'')
+  const h=(src?`<div class="igcrop"><iframe src="${src}" title="${esc(c.n)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" scrolling="no"></iframe></div>`:'')
     +`<a class="exlink" href="${esc(c.v)}" target="_blank" rel="noopener">Open ${isIG(c.v)?'on Instagram':'link'}</a>
      <p class="exdesc">${[catName(c.c),c.pat,c.pl].filter(Boolean).map(esc).join(' · ')} · <button class="exlink" id="clipEd" style="margin:0;padding:0;background:none">Edit clip</button></p>`;
   if(link)link.outerHTML=h;else v.querySelector('.extop').insertAdjacentHTML('afterend',h);
