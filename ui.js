@@ -2,9 +2,13 @@
 (function(){
 const css=`
 #v-settings{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 120px)}
-#v-settings p.grp.grp,#v-settings .grp.grp{display:block;margin:64px 0 8px;padding-top:36px;border-top:1px solid var(--line);font-size:20px;font-weight:800;color:#fff;letter-spacing:-.005em;text-transform:none}
+/* one rhythm for every section: 40px of air, the divider, 28px, the heading. The first section has no divider. */
+#v-settings p.grp.grp,#v-settings .grp.grp{display:block;margin:40px 0 8px;padding-top:28px;border-top:1px solid var(--line);font-size:20px;font-weight:800;color:#fff;letter-spacing:-.005em;text-transform:none}
 #v-settings .grp+.sub{margin-bottom:14px}
 #v-settings #syncBox .grp.grp{margin-top:8px;padding-top:0;border-top:0}
+/* a row list never draws its own bottom line where the next section's divider follows (that made double lines) */
+#v-settings .srow:last-child,#v-settings .srow:has(+ .grp){border-bottom:0}
+#v-settings .srow:has(+ .grp),#v-settings .srow:last-child{padding-bottom:0}
 /* fields read as boxes to fill in: darker, outlined, squarer; buttons stay filled pills */
 #v-settings input:not([type=checkbox]):not([type=radio]):not([type=range]),#v-settings select,#v-settings textarea{background:#0b0b0d;border:1px solid #3a3a3f;border-radius:12px;min-height:50px;
   color:#fff;transition:border-color 160ms ease}
@@ -21,7 +25,7 @@ const css=`
 #syOut,#cCopy,#cOff,#resetAll{background:none!important;border:0!important;box-shadow:none!important;color:var(--dim)!important;font-weight:600;
   padding:10px 4px!important;min-height:44px;flex:0 0 auto!important;width:auto!important;text-decoration:none}
 #cOff,#resetAll{color:#ff8a80!important}
-#resetAll{display:block;margin:48px auto 0!important}
+#resetAll{display:block;margin:40px auto 0!important}
 #v-settings .acts:has(#syOut),#v-settings .acts:has(#cCopy){align-items:center}
 /* two-way choices as one segmented control */
 #v-settings .acts:has([data-m]){display:flex;gap:0;padding:4px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
@@ -106,4 +110,13 @@ document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest
   show=function(v){const same=v===last,back=last&&dep(v)<dep(last);_sh(v);last=v;if(same||RM())return;const el=document.getElementById('v-'+v);if(!el)return;
     if(v==='log'||v==='play')el.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'});else fadeIn(el,back?-8:8,back?220:240);};}
 
+})();
+
+/* Settings: the 1RM list was loose text under the title. It becomes its own section, last before Reset,
+   so Sync opens the page and every section has the same heading and divider. */
+(function(){const rm=document.getElementById('rmList'),reset=document.getElementById('resetAll');
+  if(rm&&reset)reset.before(rm);
+  const _rs=renderSettings;
+  renderSettings=function(){_rs();const box=document.getElementById('rmList');if(!box||box.querySelector(':scope>.grp'))return;
+    const h=document.createElement('p');h.className='grp';h.textContent='Maxes';box.prepend(h);};
 })();

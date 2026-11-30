@@ -33,8 +33,8 @@ const css=`
 .aiset{margin:0}
 .aiset h3{margin:0 0 4px;font-size:18px}
 .aiset .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.aiset .seg{display:flex;gap:8px;margin-top:10px}
-.aiset .seg button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:#fff;font:inherit;font-weight:600}
+.aiset .seg{display:flex;gap:8px;margin-top:10px;flex:none;height:auto;overflow:visible;background:none;border-radius:0}   /* .seg is also the 6px progress strip: undo that here */
+.aiset .seg button{flex:1;padding:10px;text-align:center;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:#fff;font:inherit;font-weight:600}
 .aiset .seg button.on{background:var(--accent);color:#000;border-color:var(--accent)}
 .aistat{font-size:13px;color:var(--dim);margin-top:8px;min-height:18px}
 #aiMic{margin-left:auto}
