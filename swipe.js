@@ -3,9 +3,13 @@
    session (log.js tipsFor), two at a time, and used up once added. */
 (function(){
 const css=`
-.swr{position:relative;margin-bottom:11px;border-radius:18px;overflow:hidden}
-.swr>.card{margin:0;position:relative;z-index:1;touch-action:pan-y;will-change:transform}
-.swa{position:absolute;top:0;right:0;bottom:0;display:flex;will-change:transform}
+/* resting rows cost nothing extra: no clipping, no layers, buttons not painted. Only the row
+   being swiped (.act) gets them; 300 layered cards crashed Safari on iPhone. */
+.swr{position:relative;margin-bottom:11px;border-radius:18px}
+.swr.act{overflow:hidden}
+.swr>.card{margin:0;position:relative;z-index:1;touch-action:pan-y}
+.swa{position:absolute;top:0;right:0;bottom:0;display:flex;visibility:hidden}
+.swr.act .swa{visibility:visible}
 .swa button{width:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;font:inherit;font-size:13px;font-weight:700}
 .swa button>span{display:flex;flex-direction:column;align-items:center;gap:5px;transition:transform 140ms ease-out}
 .swa button:active>span{transform:scale(.94)}
@@ -28,8 +32,7 @@ function mark(card,id){let m=card.querySelector('.pinmk');
     const chev=card.querySelector('.chev');chev?chev.before(m):card.append(m);}
   else if(!pinned(id)&&m)m.remove();}
 function acts(w,id){const a=w.querySelector('.swa');
-  a.innerHTML=`<button type="button" class="swpin" tabindex="-1"><span>${PIN}${pinned(id)?'Unpin':'Pin'}</span></button>${isClip(id)?`<button type="button" class="swdel" tabindex="-1"><span>${BIN}Delete</span></button>`:''}`;
-  paint(w,0);}
+  a.innerHTML=`<button type="button" class="swpin" tabindex="-1"><span>${PIN}${pinned(id)?'Unpin':'Pin'}</span></button>${isClip(id)?`<button type="button" class="swdel" tabindex="-1"><span>${BIN}Delete</span></button>`:''}`;}
 
 /* wrap every Library card once the list is built (after the filter and clip wrappers) */
 function wrapAll(){document.querySelectorAll('#libList .card[data-id]').forEach(card=>{
@@ -45,12 +48,17 @@ let open=null,drag=null,swallow=null;
 const width=w=>w.querySelector('.swa').offsetWidth||1;
 const EASE='cubic-bezier(.32,.72,0,1)';   /* iOS sheet curve: quick start, long soft landing */
 /* one frame of the row at card offset x: the buttons trail in from the right and grow with the reveal */
-function paint(w,x,ms){const card=w.querySelector('.card'),a=w.querySelector('.swa'),W=width(w),p=Math.max(0,Math.min(1,-x/W));
-  const t=ms?`transform ${ms}ms ${EASE}`:'none';
-  card.style.transition=t;card.style.transform=x?`translate3d(${x}px,0,0)`:'';
-  a.style.transition=t;a.style.transform=`translate3d(${Math.round((1-p)*W*.45)}px,0,0)`;
+function paint(w,x,ms){const card=w.querySelector('.card'),a=w.querySelector('.swa');
+  clearTimeout(w._rest);w.classList.add('act');
+  const W=width(w),p=Math.max(0,Math.min(1,-x/W)),t=ms?`transform ${ms}ms ${EASE}`:'none';
+  card.style.transition=t;card.style.transform=`translateX(${x}px)`;
+  a.style.transition=t;a.style.transform=`translateX(${Math.round((1-p)*W*.45)}px)`;
   a.querySelectorAll('button>span').forEach((s,i)=>{const q=Math.max(0,Math.min(1,p*1.25-i*.12));
-    s.style.transition=ms?`transform ${ms}ms ${EASE}, opacity ${ms}ms ease`:'none';s.style.transform=`scale(${.6+.4*q})`;s.style.opacity=String(q);});}
+    s.style.transition=ms?`transform ${ms}ms ${EASE}, opacity ${ms}ms ease`:'none';s.style.transform=`scale(${.6+.4*q})`;s.style.opacity=String(q);});
+  /* back at rest: drop every inline style so the row is a plain card again */
+  if(!x&&!(drag&&drag.w===w))w._rest=setTimeout(()=>{if(open===w||(drag&&drag.w===w))return;w.classList.remove('act');
+    card.style.transition=card.style.transform=a.style.transition=a.style.transform='';
+    a.querySelectorAll('button>span').forEach(s=>{s.style.transition=s.style.transform=s.style.opacity='';});},(ms||0)+40);}
 /* release speed carries into the settle: a fast flick lands quicker */
 const settle=(dist,v)=>RM()?0:Math.round(Math.max(260,Math.min(520,Math.abs(dist)/Math.max(.4,Math.abs(v||0))*2.2)));
 function openRow(w,v,dist){if(open&&open!==w)closeRow(open);open=w;const W=width(w);paint(w,-W,settle(dist==null?W:dist,v));
