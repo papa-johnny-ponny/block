@@ -49,6 +49,12 @@ const css2=`
 .libsort button.on{background:var(--surface-2);color:#fff}
 /* chips wrap instead of scrolling sideways, flush with the left edge */
 #libList>#libFilt{display:flex;flex-wrap:wrap;gap:8px;overflow:visible;margin:0 0 22px;padding:0}
+/* category headings: clear air before each new group, and they stick to the top while their exercises scroll under them.
+   The box-shadow paints the strip under the status bar so cards never show through above the heading. */
+#v-library #libList>.grp{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;margin:36px -20px 4px;padding:12px 20px 10px;background:var(--bg);
+  box-shadow:0 calc(-1 * env(safe-area-inset-top,0px)) 0 var(--bg)}
+#v-library #libList>.grp::after{content:'';position:absolute;left:0;right:0;bottom:-12px;height:12px;background:linear-gradient(var(--bg),rgba(0,0,0,0));pointer-events:none}
+#v-library #libList>#libFilt+.grp{margin-top:0}
 #libList>#libFilt button{padding:8px 14px}
 /* "add your own exercise": a field that reads as a field, a dropdown that shows it drops down, the button stays a button */
 #libAdd input,#libAdd select{width:100%;height:48px;padding:0 14px;background:transparent;border:1px solid #3a3a3e;border-radius:12px;color:#fff;font:inherit;font-size:16px;font-weight:500}

@@ -1993,7 +1993,7 @@ function renderLibrary(){
   ['weighted','cal','bodyweight','banded','plyo','power','carry','rotation','cond','skill','animal','aux','rec'].forEach(c=>{
     const ids=Object.keys(EX).filter(id=>EX[id].c===c);
     if(!ids.length)return;
-    const h=document.createElement('p');h.className='grp';h.textContent=CAT[c][0];box.appendChild(h);
+    const h=document.createElement('p');h.className='grp';h.textContent=({cal:'WEIGHTED CALISTHENICS'})[c]||CAT[c][0];box.appendChild(h);
     ids.sort((a,b)=>EX[a].n.localeCompare(EX[b].n,undefined,{numeric:true})*(window.LIBSORT==='za'?-1:1)).forEach(id=>{const m=S.max[id];
       const b=document.createElement('button');b.className='card';
       b.innerHTML=`<span class="cm"><h3>${EX[id].n}</h3>
