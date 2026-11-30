@@ -1994,7 +1994,7 @@ function renderLibrary(){
     const ids=Object.keys(EX).filter(id=>EX[id].c===c);
     if(!ids.length)return;
     const h=document.createElement('p');h.className='grp';h.textContent=CAT[c][0];box.appendChild(h);
-    ids.sort((a,b)=>EX[a].n.localeCompare(EX[b].n)).forEach(id=>{const m=S.max[id];
+    ids.sort((a,b)=>EX[a].n.localeCompare(EX[b].n,undefined,{numeric:true})*(window.LIBSORT==='za'?-1:1)).forEach(id=>{const m=S.max[id];
       const b=document.createElement('button');b.className='card';
       b.innerHTML=`<span class="cm"><h3>${EX[id].n}</h3>
         <p>${m?`1RM ${m.value} kg${m.estimated?' · estimated':''}`:(S.video[id]?'Custom video':(EX[id].v?'Video added':'Video via search'))}</p></span><span class="chev">›</span>`;
@@ -2944,7 +2944,7 @@ function addExercise(name,c){
 const _renderLibrary6=renderLibrary;
 renderLibrary=function(){_renderLibrary6();
   const box=document.getElementById('libAdd');
-  box.innerHTML=`<div class="bdnew" style="margin:0 0 18px"><p class="grp lahd">Add your own exercise</p><div class="qrow"><input id="laName" placeholder="Exercise name" autocomplete="off" aria-label="Exercise name"></div>
+  box.innerHTML=`<div class="bdnew" style="margin:0 0 18px"><h3 class="libsec">Add your own exercise</h3><div class="qrow"><input id="laName" placeholder="Exercise name" autocomplete="off" aria-label="Exercise name"></div>
     <select id="laCat" style="margin-top:8px" aria-label="Category">${Object.entries(CAT).map(([k,v])=>`<option value="${k}">${v[0].charAt(0)+v[0].slice(1).toLowerCase()}</option>`).join('')}</select>
     <button class="btn-s" style="width:100%" id="laAdd">Add to library</button><p class="sub" id="laMsg" style="margin:8px 0 0"></p></div>`;
   document.getElementById('laAdd').onclick=()=>{const nm=document.getElementById('laName').value.trim();
@@ -3606,16 +3606,20 @@ renderLibrary=function(){_renderLibrary8();
   let f=document.getElementById('libFilt');
   if(!f){f=document.createElement('div');f.id='libFilt';f.className='chips';document.getElementById('libList').before(f);}
   const muscles=[...new Set(Object.values(MU).flat())].sort();
-  const opts=[['','All'],...PATTERNS.map(([p])=>['p:'+p,p]),...muscles.map(m=>['m:'+m,m.charAt(0).toUpperCase()+m.slice(1)])];
-  f.innerHTML=opts.map(([v,l])=>`<button data-v="${v}" class="${(LIBF||'')===v?'on':''}">${esc(l)}</button>`).join('');
+  /* All first, then Own (exercises you added), then patterns and muscles together in A–Z order */
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const rest=[...PATTERNS.map(([p])=>['p:'+p,p]),...muscles.map(m=>['m:'+m,cap(m)])].sort((a,b)=>a[1].localeCompare(b[1]));
+  const own=Object.keys(EX).some(id=>/^u_/.test(id));
+  const opts=[['','All'],...(own?[['own','Own']]:[]),...rest];
+  f.innerHTML=opts.map(([v,l])=>`<button data-v="${v}" class="${(LIBF||'')===v?'on':''}" aria-pressed="${(LIBF||'')===v}">${esc(l)}</button>`).join('');
   f.querySelectorAll('button').forEach(b=>b.onclick=()=>{LIBF=b.dataset.v||null;renderLibrary();});
   if(!LIBF)return;
   const byName={};Object.entries(EX).forEach(([id,e])=>byName[e.n]=id);
-  const ok=id=>{const n=EX[id].n;return LIBF.startsWith('p:')?patternOf(n)===LIBF.slice(2):(MU[id]||[]).includes(LIBF.slice(2));};
+  const ok=id=>{if(LIBF==='own')return /^u_/.test(id);const n=EX[id].n;return LIBF.startsWith('p:')?patternOf(n)===LIBF.slice(2):(MU[id]||[]).includes(LIBF.slice(2));};
   const list=document.getElementById('libList');let hdr=null,shown=0;
   [...list.children].forEach(el=>{
     if(el.classList.contains('grp')){if(hdr)hdr.classList.toggle('hide',!shown);hdr=el;shown=0;return;}
-    const h=el.querySelector('h3'),id=h&&byName[h.textContent];const vis=!!id&&ok(id);el.classList.toggle('hide',!vis);if(vis)shown++;});
+    const h=el.querySelector('h3'),id=el.dataset.id||(h&&byName[h.textContent]);const vis=!!id&&!!EX[id]&&ok(id);el.classList.toggle('hide',!vis);if(vis)shown++;});
   if(hdr)hdr.classList.toggle('hide',!shown);};
 
 /* ----- session summary: volume, reps, best estimate, muscle map ----- */

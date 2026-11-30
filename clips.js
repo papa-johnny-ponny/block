@@ -39,9 +39,18 @@ const css2=`
 .cliptoast span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cliptoast button{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:#000;color:#fff;font:inherit;font-size:14px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.cliptoast{transition:opacity .15s}.cliptoast.out{transform:none}}
-#libList>#libFilt{margin:22px 0 2px}
+/* Library sections: Add your own exercise · Saved clips · Exercises, each with the same larger heading and air above */
+.libsec{margin:0;font-size:20px;font-weight:800;line-height:1.2;letter-spacing:-.005em;color:#fff;text-transform:none}
+#libAdd .libsec{margin:28px 0 12px}
+#v-library .cliphead{margin:44px 0 10px}
+.libhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:44px 0 14px}
+.libsort{display:flex;padding:3px;border-radius:999px;background:var(--surface)}
+.libsort button{padding:6px 12px;border-radius:999px;background:none;color:var(--dim);font-size:13px;font-weight:700;min-height:32px}
+.libsort button.on{background:var(--surface-2);color:#fff}
+/* chips wrap instead of scrolling sideways, flush with the left edge */
+#libList>#libFilt{display:flex;flex-wrap:wrap;gap:8px;overflow:visible;margin:0 0 22px;padding:0}
+#libList>#libFilt button{padding:8px 14px}
 /* "add your own exercise": a field that reads as a field, a dropdown that shows it drops down, the button stays a button */
-#libAdd .lahd{margin:0 0 8px}
 #libAdd input,#libAdd select{width:100%;height:48px;padding:0 14px;background:transparent;border:1px solid #3a3a3e;border-radius:12px;color:#fff;font:inherit;font-size:16px;font-weight:500}
 #libAdd input::placeholder{color:var(--dim);font-weight:400}
 #libAdd select{-webkit-appearance:none;appearance:none;padding-right:44px;cursor:pointer;
@@ -201,15 +210,21 @@ const _lib=renderLibrary;
 renderLibrary=function(){merge();_lib();
   const box=document.getElementById('libList'),ids=Object.keys(S.clips).sort((a,b)=>S.clips[b].t-S.clips[a].t);
   const w=document.createElement('div');
-  w.innerHTML=`<div class="cliphead"><p class="grp">Saved clips</p><button class="clipadd" id="clipAdd">+ Add clip</button></div>
+  w.innerHTML=`<div class="cliphead"><h3 class="libsec">Saved clips</h3><button class="clipadd" id="clipAdd">+ Add clip</button></div>
     <button class="clipsetup" id="clipSetup">Share straight from Instagram · set up</button>
     ${ids.length?'':'<p class="cliphint">In Instagram, tap Share → Copy link, then tap Add clip here. The link is read from your clipboard.</p>'}`;
   ids.forEach(id=>{const c=S.clips[id],b=document.createElement('button');b.className='card clipc';
     b.innerHTML=`${clipThumb(c)}<span class="cm"><h3>${esc(c.n)}</h3><p>${[catName(c.c),c.pat,c.pl].filter(Boolean).map(esc).join(' · ')}</p></span><span class="chev">›</span>`;
     b.dataset.id=id;b.onclick=()=>window.exOpen?exOpen(exOf({id})):openSheet(exOf({id}),null);w.appendChild(b);});
   box.prepend(w);
-  /* the pattern/muscle chips filter the app's own exercises, so they sit right above them, under the clips */
-  const filt=document.getElementById('libFilt');if(filt)w.after(filt);
+  /* the pattern/muscle chips filter the app's exercises (and your own), so they sit under their own heading, under the clips */
+  const filt=document.getElementById('libFilt');
+  const hd=document.createElement('div');hd.className='libhead';
+  const az=window.LIBSORT!=='za';
+  hd.innerHTML=`<h3 class="libsec">Exercises</h3><div class="libsort" role="group" aria-label="Sort exercises">
+    <button type="button" data-s="az" class="${az?'on':''}" aria-pressed="${az}">A–Z</button><button type="button" data-s="za" class="${az?'':'on'}" aria-pressed="${!az}">Z–A</button></div>`;
+  w.after(hd);if(filt)hd.after(filt);
+  hd.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{window.LIBSORT=b.dataset.s;renderLibrary();});
   /* category groups below should not list clips a second time */
   box.querySelectorAll(':scope>.card').forEach(b=>{const h=b.querySelector('h3');if(h&&ids.some(id=>S.clips[id].n===h.textContent))b.remove();});
   w.querySelector('#clipAdd').onclick=()=>addFromClipboard(()=>renderLibrary());
