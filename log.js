@@ -636,21 +636,29 @@ sessionOf=function(prog,key){const r=_sessionOfA(prog,key),a=S.addon&&S.addon[pr
   if(a)Object.keys(a).forEach(id=>{const o=a[id];if(!EX[id])return;
     r.items.push({item:{id,s:o.s,nt:o.nt,addon:1},idx:o.idx,sp:{s:o.s,nt:o.nt,confirmed:true}});});
   return r;};
+/* a pin (swipe left in the Library) is used up when it is added to a session, and comes back if it is removed again */
 function addonToggle(prog,key,id,scheme){const sk=prog+'|'+key;S.addon=S.addon||{};const a=S.addon[sk]=S.addon[sk]||{};
-  if(a[id]){delete a[id];if(!Object.keys(a).length)delete S.addon[sk];}
-  else{const g=GRIP_IDS.indexOf(id);a[id]={idx:g>=0?900+g:950+Object.keys(a).length,s:scheme,nt:/\d\s*s$/.test(scheme)?'grip · seconds':'grip pairing'};}
+  if(a[id]){if(a[id].pin)(S.pins=S.pins||{})[id]=Date.now();delete a[id];if(!Object.keys(a).length)delete S.addon[sk];}
+  else{const g=GRIP_IDS.indexOf(id),pin=!!(S.pins&&S.pins[id]);
+    a[id]={idx:g>=0?900+g:950+Object.keys(a).length,s:scheme,nt:pin?'pinned':/\d\s*s$/.test(scheme)?'grip · seconds':'grip pairing'};
+    if(pin){a[id].pin=1;delete S.pins[id];}}
   save();}
-function tipsFor(prog,key){if(prog==='nogi')return[];
+const PIN_S='3 × 8–12';
+function tipsFor(prog,key){
   let items;try{items=realItems(sessionOf(prog,key).items);}catch(e){return[];}
-  const added=(S.addon&&S.addon[prog+'|'+key])||{};
-  const tips=gripTips(items.filter(x=>!x.item.addon).map(x=>x.item.id));
-  Object.keys(added).forEach(id=>{if(!tips.some(t=>t[0]===id))tips.push([id,added[id].s,'added']);});
+  const added=(S.addon&&S.addon[prog+'|'+key])||{},ids=items.filter(x=>!x.item.addon).map(x=>x.item.id);
+  /* pinned in the Library: offered first, the two newest at a time */
+  const pins=Object.keys(S.pins||{}).filter(id=>EX[id]&&!ids.includes(id)&&!added[id])
+    .sort((a,b)=>S.pins[b]-S.pins[a]).slice(0,2).map(id=>[id,PIN_S,'pinned']);
+  const tips=[...pins,...(prog==='nogi'?[]:gripTips(ids))];
+  Object.keys(added).forEach(id=>{if(!tips.some(t=>t[0]===id))tips.push([id,added[id].s,added[id].pin?'pinned':'added']);});
   return tips.filter(t=>EX[t[0]]).map(t=>({id:t[0],s:t[1],why:t[2],on:!!added[t[0]]}));}
 function addonsHTML(prog,key,title){const tips=tipsFor(prog,key);if(!tips.length)return'';
+  if(tips.some(t=>t.why==='pinned')&&!/this session/i.test(title||''))title='Add-ons · your pins, grip and neck';
   const plus='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     tick='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   return `<div class="adc"><h4>${esc(title||'Add-ons · grip and neck, if you want')}</h4>${tips.map(t=>{const ex=exOf({id:t.id});
-    return `<div class="xr">${thumbHTML(ex,32)}<span class="xm"><b>${esc(ex.n)}</b><span class="xl"><span class="xrx">${esc(t.s)}</span></span></span>
+    return `<div class="xr">${thumbHTML(ex,32)}<span class="xm"><b>${esc(ex.n)}</b><span class="xl"><span class="xrx">${esc(t.s)}${t.why==='pinned'?' · pinned':''}</span></span></span>
       <button class="adb ${t.on?'on':''}" data-add="${t.id}" data-s="${esc(t.s)}" aria-pressed="${t.on}" aria-label="${t.on?'Remove':'Add'} ${esc(ex.n)}">${t.on?tick:plus}</button></div>`;}).join('')}</div>`;}
 function wireAddons(root,prog,key,redraw){
   root.querySelectorAll('[data-add]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();addonToggle(prog,key,b.dataset.add,b.dataset.s);redraw();});}

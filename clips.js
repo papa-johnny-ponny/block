@@ -176,7 +176,7 @@ renderLibrary=function(){merge();_lib();
     ${ids.length?'':'<p class="cliphint">In Instagram, tap Share → Copy link, then tap Add clip here. The link is read from your clipboard.</p>'}`;
   ids.forEach(id=>{const c=S.clips[id],b=document.createElement('button');b.className='card clipc';
     b.innerHTML=`${clipThumb(c)}<span class="cm"><h3>${esc(c.n)}</h3><p>${[catName(c.c),c.pat,c.pl].filter(Boolean).map(esc).join(' · ')}</p></span><span class="chev">›</span>`;
-    b.onclick=()=>window.exOpen?exOpen(exOf({id})):openSheet(exOf({id}),null);w.appendChild(b);});
+    b.dataset.id=id;b.onclick=()=>window.exOpen?exOpen(exOf({id})):openSheet(exOf({id}),null);w.appendChild(b);});
   box.prepend(w);
   /* category groups below should not list clips a second time */
   box.querySelectorAll(':scope>.card').forEach(b=>{const h=b.querySelector('h3');if(h&&ids.some(id=>S.clips[id].n===h.textContent))b.remove();});
@@ -279,7 +279,7 @@ async function pullInbox(){const Y=window.BLOCK_SYNC;if(pulling||!Y||!Y.signedIn
     if(window.blockAI&&blockAI.ready()){let any=false;for(const k of added.slice(0,3)){aiTried[k]=1;try{any=(await aiFill(k))||any;}catch(e){}}
       if(any){if(one)t.set(`New clip · ${S.clips[added[0]].n}`);if(lib&&!lib.classList.contains('hide'))renderLibrary();}}
   }catch(e){}finally{pulling=false;}}
-window.blockClipPull=pullInbox;
+window.blockClipPull=pullInbox;window.blockToast=toast;
 setTimeout(pullInbox,1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(pullInbox,600);});
 try{window.BLOCK_SYNC.onSignIn.push(()=>setTimeout(pullInbox,3000));}catch(e){}
