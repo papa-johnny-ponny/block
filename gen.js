@@ -424,6 +424,8 @@ function genEdit(day){buildPool();const gd=day.gen||{};
   G={step:2,o:Object.assign({},DEF,gd.o||{}),p:Object.assign({},PDEF),seed:gd.seed||1,swaps:0,key:day.key,title:day.n,picks:(gd.picks||[]).filter(p=>META[p.k])};
   if(!G.picks.length)G.picks=buildPicks(G.o,G.seed);show('gen');render();}
 window.blockGen=genOpen;
+/* what search can find in the generator: approaches, progression models, formats, splits */
+window.BLOCK_GEN_INFO=()=>({appr:APPR(),prog:PROG,fmt:FMT,split:SPLIT,goal:GOAL});
 /* open the generator straight on a suggestion, from answers given elsewhere (the chat) */
 window.blockGenFrom=(patch,title)=>{genOpen();Object.assign(G.o,patch||{});S.genPrefs=JSON.parse(JSON.stringify(G.o));save();
   G.picks=buildPicks(G.o,G.seed);G.title=title||autoTitle(G.o);G.step=2;render();};

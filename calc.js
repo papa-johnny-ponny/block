@@ -133,6 +133,9 @@ $('v-settings').after(view);
 const _sh=show;show=function(v){_sh(v);view.classList.toggle('hide',v!=='calc');};
 let curC=null;
 window.BLOCK_VIEWS=Object.assign(window.BLOCK_VIEWS||{},{calc:()=>{curC=null;show('calc');render();}});
+/* search opens a calculator straight away */
+window.BLOCK_CALCS=C.map(c=>({id:c.id,n:c.n,sub:c.sub,grp:(GRPS.find(g=>g[0]===c.grp)||[])[1]||''}));
+window.blockCalc=id=>{curC=C.some(c=>c.id===id)?id:null;show('calc');render();};
 
 const store=()=>S.calc=S.calc||{};
 function val(k,def){const s=store();return k in s?s[k]:def;}
