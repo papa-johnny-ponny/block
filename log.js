@@ -135,8 +135,15 @@ const css=`
 .sitem.open .slist{padding-bottom:6px}
 .sitem.open .slist .t{font-size:20px;font-weight:800;letter-spacing:-.01em}
 .sitem.open .sdet{padding:0 0 16px}
-.sdet .xr{padding:9px 0}
+.sdet .xr{padding:12px 0}
 .sdet .xr+.xr{border-top:1px solid var(--line);border-radius:0}
+.sdet .sgb{display:flex;align-items:flex-start;gap:10px;margin:22px 0 2px;padding-top:20px;border-top:1px solid rgba(255,255,255,.14)}
+.sdet .sgb:first-child{margin-top:6px;padding-top:0;border-top:0}
+.sgb .sgk{flex:none;min-width:26px;height:26px;padding:0 7px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-text);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.sgb .sgt{min-width:0;padding-top:3px}
+.sgb .sgt b{display:block;font-size:16px;font-weight:700;line-height:1.25;color:#fff}
+.sgb .sgt b::first-letter{text-transform:uppercase}
+.sgb .sgt small{display:block;margin-top:3px;font-size:13px;line-height:1.35;color:var(--dim)}
 .sdet .adc{background:var(--surface-2);margin:14px 0 4px}
 .sdet .acts{margin:16px 0 0}
 .lgh .th{margin-right:2px}
@@ -690,10 +697,13 @@ paintItems=function(box,prog,sessKey,items){
 };
 
 /* ----- program overview: an open session lists its exercises the same way ----- */
+/* a group heading: the letter as a chip, the name in white, the rest on its own line */
+const sgbHTML=t=>{const m=String(t).match(/^([A-Z]\d?(?:\s*[–-]\s*[A-Z]?\d)?)\s*·\s*(.+)$/),parts=(m?m[2]:String(t)).split(' · ');
+  return`<div class="sgb">${m?`<span class="sgk">${esc(m[1].replace(/\s+/g,''))}</span>`:''}<span class="sgt"><b>${esc(parts[0])}</b>${parts.length>1?`<small>${esc(parts.slice(1).join(' · '))}</small>`:''}</span></div>`;};
 slDetail=function(P,d){
   const items=sessionOf(P.id,d.key).items;let h='';
   for(const x of items){
-    if(x.item.grp){h+=`<p class="sgh" style="margin:14px 0 2px">${esc(x.item.grp)}</p>`;continue;}
+    if(x.item.grp){h+=sgbHTML(x.item.grp);continue;}
     h+=`<button class="xr" data-pv="${x.idx}" aria-label="Preview ${esc(exFor(x.item,logKey(P.id,d.key,x.idx)).n)}">${exRowHTML(P.id,d.key,x,44,false,'<span class="chev">›</span>')}</button>`;}
   return h+addonsHTML(P.id,d.key,'Add-ons · grip and neck, if you want')
     +`<div class="acts"><button class="btn-s on" data-go="start">Start session</button><button class="btn-s" data-go="open">Details</button></div>`;
