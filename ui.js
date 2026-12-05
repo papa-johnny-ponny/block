@@ -43,10 +43,13 @@ const css2=`
 .xl{margin-top:4px;font-size:14px;color:var(--dim)}
 .xl .xrx{color:#d6d6d9;font-variant-numeric:tabular-nums}
 .xm small{color:var(--dim-2);font-size:13px;margin-top:3px}
-.adc,.sdet .adc{background:none;border-radius:0;border-top:1px solid var(--line);padding:12px 0 0;margin:14px 0 2px}
-.adc h4{margin:0 0 2px;font-size:13px;color:var(--dim);font-weight:600}
-.adc .xr{gap:12px;padding:7px 0}
-.adc .xr+.xr{border-top:0}
+.adc,.sdet .adc{background:none;border-radius:0;border-top:1px solid rgba(255,255,255,.14);padding:22px 0 0;margin:26px 0 0}
+.adh{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin:0 0 12px}
+.adh b{font-size:16px;font-weight:700;line-height:1.25;color:#fff}
+.adh small{font-size:13px;color:var(--dim)}
+.adl{background:rgba(255,255,255,.04);border-radius:16px;padding:2px 10px 2px 12px}
+.adc .xr{gap:12px;padding:11px 0}
+.adc .xr+.xr{border-top:1px solid rgba(255,255,255,.06);border-radius:0}
 .adc .th{border-radius:9px;opacity:.85}
 .adc .xm b{font-size:15px;font-weight:600;line-height:1.3;color:#d6d6d9}
 .adc .xl{margin-top:1px;font-size:13px}

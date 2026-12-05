@@ -134,10 +134,10 @@ const css=`
 #sessionList .sltools+.grp{margin-top:10px}
 .sitem.open .slist{padding-bottom:6px}
 .sitem.open .slist .t{font-size:20px;font-weight:800;letter-spacing:-.01em}
-.sitem.open .sdet{padding:0 0 16px}
-.sdet .xr{padding:12px 0}
+.sitem.open .sdet{padding:0 0 20px}
+.sdet .xr{padding:14px 0}
 .sdet .xr+.xr{border-top:1px solid var(--line);border-radius:0}
-.sdet .sgb{display:flex;align-items:flex-start;gap:10px;margin:22px 0 2px;padding-top:20px;border-top:1px solid rgba(255,255,255,.14)}
+.sdet .sgb{display:flex;align-items:flex-start;gap:10px;margin:26px 0 2px;padding-top:22px;border-top:1px solid rgba(255,255,255,.14)}
 .sdet .sgb:first-child{margin-top:6px;padding-top:0;border-top:0}
 .sgb .sgk{flex:none;min-width:26px;height:26px;padding:0 7px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-text);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
 .sgb .sgt{min-width:0;padding-top:3px}
@@ -145,7 +145,7 @@ const css=`
 .sgb .sgt b::first-letter{text-transform:uppercase}
 .sgb .sgt small{display:block;margin-top:3px;font-size:13px;line-height:1.35;color:var(--dim)}
 .sdet .adc{background:var(--surface-2);margin:14px 0 4px}
-.sdet .acts{margin:16px 0 0}
+.sdet .acts{margin:26px 0 0}
 .lgh .th{margin-right:2px}
 .lgr .rpe{display:block;color:var(--dim-2);font-size:10px;font-weight:600;text-align:right;padding-right:8px;margin-top:-6px}`;
 document.head.insertAdjacentHTML('beforeend',`<style id="lgcss">${css}</style>`);
@@ -664,9 +664,10 @@ function addonsHTML(prog,key,title){const tips=tipsFor(prog,key);if(!tips.length
   if(tips.some(t=>t.why==='pinned')&&!/this session/i.test(title||''))title='Add-ons · your pins, grip and neck';
   const plus='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     tick='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  return `<div class="adc"><h4>${esc(title||'Add-ons · grip and neck, if you want')}</h4>${tips.map(t=>{const ex=exOf({id:t.id});
+  const tp=String(title||'Add-ons · grip and neck, if you want').split(' · ');
+  return `<div class="adc"><div class="adh"><b>${esc(tp[0])}</b>${tp.length>1?`<small>${esc(tp.slice(1).join(' · '))}</small>`:''}</div><div class="adl">${tips.map(t=>{const ex=exOf({id:t.id});
     return `<div class="xr">${thumbHTML(ex,32)}<span class="xm"><b>${esc(ex.n)}</b><span class="xl"><span class="xrx">${esc(t.s)}${t.why==='pinned'?' · pinned':''}</span></span></span>
-      <button class="adb ${t.on?'on':''}" data-add="${t.id}" data-s="${esc(t.s)}" aria-pressed="${t.on}" aria-label="${t.on?'Remove':'Add'} ${esc(ex.n)}">${t.on?tick:plus}</button></div>`;}).join('')}</div>`;}
+      <button class="adb ${t.on?'on':''}" data-add="${t.id}" data-s="${esc(t.s)}" aria-pressed="${t.on}" aria-label="${t.on?'Remove':'Add'} ${esc(ex.n)}">${t.on?tick:plus}</button></div>`;}).join('')}</div></div>`;}
 function wireAddons(root,prog,key,redraw){
   root.querySelectorAll('[data-add]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();addonToggle(prog,key,b.dataset.add,b.dataset.s);redraw();});}
 
