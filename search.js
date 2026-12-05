@@ -116,7 +116,9 @@ function scoreOf(it,toks){let total=0;
         if(f.w<1&&alt.length<3)s=0;
         s*=f.w*(alt===tk[0]?1:.92);if(s>best)best=s;}}
     if(!best)return 0;total+=best;}
-  const nm=it.f[0];if(nm&&nm.n===toks.map(t=>t[0]).join(' '))total+=60;
+  const nm=it.f[0],ph=toks.map(t=>t[0]).join(' ');if(nm&&nm.n===ph)total+=60;
+  /* the words in the same order inside the name ("1-10" in "The 1-10 Method") beat scattered hits */
+  else if(nm&&toks.length>1&&(' '+nm.n+' ').includes(' '+ph+' '))total+=60;
   return total-Math.min(20,(it.n||'').length*.15)+(it.boost||0);}
 function tokens(q){const n=norm(q);if(!n)return[];return n.split(' ').map(w=>{const a=[w];if(SV[w]&&SV[w]!==w)a.push(SV[w]);
   if(w.length>3&&/[^s]s$/.test(w))a.push(w.slice(0,-1));return a;});}
