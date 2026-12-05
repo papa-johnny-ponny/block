@@ -715,16 +715,47 @@ slSet=function(P,d,w,open){_slSet(P,d,w,open);const panel=w.querySelector('.sdet
     panel.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const it=sessionOf(P.id,d.key).items.find(y=>y.idx===+b.dataset.pv);
       if(it&&window.exOpen)exOpen(exFor(it.item,logKey(P.id,d.key,it.idx)));});}};
 
-/* collapsed sessions: how many exercises and roughly how long */
+/* collapsed sessions read as one clear card: where it sits in the program and its status on top, the name,
+   one line with time and format, then what is in it part by part ("Warm-up", "EMOM 10 · pick one" …) */
+const PICK1=/\b(pick|choose) one\b|\bone of\b/i;
+function slParts(P,d){const parts=[];let cur=null;
+  for(const x of sessionOf(P.id,d.key).items){
+    if(x.item.grp){const g=String(x.item.grp);cur={label:g.split(' · ')[0].trim(),one:PICK1.test(g),names:[]};parts.push(cur);continue;}
+    if(!cur){cur={label:'',one:false,names:[]};parts.push(cur);}
+    const n=exFor(x.item,logKey(P.id,d.key,x.idx)).n;if(!cur.names.includes(n))cur.names.push(n);}
+  return parts.filter(p=>p.names.length);}
+const orList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' or '+a[a.length-1];
+function partsHTML(parts){const MAXP=4,MAXN=4;let h='';
+  parts.slice(0,MAXP).forEach(p=>{const more=p.names.length-MAXN,names=p.one?orList(p.names):p.names.slice(0,MAXN).join(' · ')+(!p.one&&more>0?` · +${more} more`:'');
+    const lab=p.label+(p.one&&p.names.length>1?' · pick one':'');
+    h+=`<span class="sp">${lab?`<span class="spl">${esc(lab)}</span>`:''}<span class="spn">${esc(names)}</span></span>`;});
+  if(parts.length>MAXP)h+=`<span class="sp"><span class="spn dim">+${parts.length-MAXP} more parts</span></span>`;
+  return h?`<span class="sparts">${h}</span>`:'';}
+const CHEV='<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const _rslC=renderSessionList;
 renderSessionList=function(P){_rslC(P);
-  const items=[...document.querySelectorAll('#sessionList .sitem')];
-  (P.days||[]).forEach((d,i)=>{const it=items[i];if(!it)return;const l=it.querySelector('.slist .l');if(!l||l.querySelector('.sm'))return;
-    let n=0,m=null,names='';try{const r=realItems(sessionOf(P.id,d.key).items);n=r.length;m=estMinutes(P.id,d.key);
-      names=r.map(x=>exFor(x.item,logKey(P.id,d.key,x.idx)).n).join(' · ');}catch(e){}
-    const done=sessDone(P.id,d.key),cnt=sessCount(P.id,d.key);
-    l.insertAdjacentHTML('beforeend',`<span class="sm">${n} exercise${n===1?'':'s'}${m?` · ~${m} min`:''}${!done&&cnt?` · ${cnt} of ${n} logged`:''}</span>${names?`<span class="sn">${esc(names)}</span>`:''}`);});
-  let head='';[...document.getElementById('sessionList').children].forEach(c=>{if(c.classList.contains('grp')){head=c.textContent.trim();return;}
+  const box=document.getElementById('sessionList'),items=[...box.querySelectorAll('.sitem')],days=P.days||[];
+  const nextKey=(days.find(d=>!sessDone(P.id,d.key))||{}).key;
+  /* programs without section headings but with "Week 2 · Pull" eyebrows get a heading per week */
+  if(!box.querySelector(':scope>.grp')){const RX=/^((?:Week|Phase|Block|Month|Stage)\s+\d+)\s+·\s+(.+)$/i;
+    const m=days.map(d=>RX.exec(String(d.eyebrow||'')));
+    if(m.every(Boolean)&&new Set(m.map(x=>x[1])).size>1){let last=null;
+      days.forEach((d,i)=>{const it=items[i];if(!it)return;const wk=m[i][1];
+        if(wk!==last){const same=days.filter((z,j)=>m[j][1]===wk),dn=same.filter(z=>sessDone(P.id,z.key)).length;
+          const h=document.createElement('p');h.className='grp';h.innerHTML=`${esc(wk)}<span class="grpn">${dn?`${dn} of ${same.length} done`:`${same.length} sessions`}</span>`;
+          box.insertBefore(h,it);last=wk;}});}}
+  days.forEach((d,i)=>{const it=items[i];if(!it)return;const b=it.querySelector('.slist'),l=b&&b.querySelector('.l');if(!l||l.querySelector('.sm'))return;
+    let parts=[],m=null;try{parts=slParts(P,d);m=estMinutes(P.id,d.key);}catch(e){}
+    const n=parts.reduce((a,p)=>a+(p.one?1:p.names.length),0),done=sessDone(P.id,d.key),cnt=sessCount(P.id,d.key),isNext=d.key===nextKey;
+    const tagMin=/^\d+\s*min$/i.test(String(d.tag||'').trim());
+    const meta=[m&&!tagMin?`~${m} min`:'',d.tag||(d.hard?'Hard':''),n?`${n} exercise${n===1?'':'s'}`:''].filter(Boolean);
+    l.insertAdjacentHTML('beforeend',`<span class="sm">${meta.map(x=>`<span>${esc(x)}</span>`).join('')}</span>${partsHTML(parts)}`);
+    const e=l.querySelector('.e');if(e)e.textContent=e.textContent.replace(/\s*·\s*next$/,'');
+    const r=b.querySelector('.r');if(r){r.className='r';
+      r.innerHTML=(done?'<span class="sst done">Done</span>':cnt?`<span class="sst prog">${cnt} of ${realItems(sessionOf(P.id,d.key).items).length} logged</span>`:isNext?'<span class="sst next">Next</span>':'')+CHEV;}
+    if(isNext&&!done)it.classList.add('isnext');});
+  /* under a heading, the eyebrow drops the part the heading already says */
+  let head='';[...box.children].forEach(c=>{if(c.classList.contains('grp')){head=(c.firstChild&&c.firstChild.nodeType===3?c.firstChild.textContent:c.textContent).trim();return;}
     const e=c.querySelector&&c.querySelector('.slist .e');if(!e||!head)return;const t=e.textContent.trim();
     if(t===head||t.startsWith(head+' · ')){const rest=t.slice(head.length).replace(/^ · /,'');e.textContent=rest?rest.charAt(0).toUpperCase()+rest.slice(1):'';}});};
 

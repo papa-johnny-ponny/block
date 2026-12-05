@@ -35,8 +35,33 @@ const css=`
 const css2=`
 /* session cards: one accent per card, quiet labels, clear reading order */
 .sitem .slist .e:empty{display:none}
-.sitem .slist .e.now{align-self:flex-start;padding:3px 9px;border-radius:999px;background:rgba(207,230,78,.14);color:var(--accent);font-size:12px;font-weight:700}
-.sitem .slist .r,.sitem .slist .r.on{color:var(--dim);font-weight:600}
+/* a session card, top to bottom: eyebrow + status, name, time and format, then its parts */
+.sitem .slist{padding:18px 0 18px;gap:12px}
+.sitem .slist .l{flex:1;gap:0}
+.sitem .slist .e{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--dim);margin-bottom:4px}
+.sitem .slist .e.now{color:var(--accent)}
+.sitem .slist .t{font-size:20px;font-weight:700;line-height:1.2;letter-spacing:-.015em}
+.sitem .slist .sm{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sitem .slist .sm span{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.07);color:#d6d6d9;font-size:12.5px;font-weight:600;line-height:1.3}
+.sitem .slist .sm span:first-child{background:rgba(255,255,255,.12);color:#fff}
+.sitem .slist{position:relative}
+.sitem .slist .e{padding-right:84px;min-height:18px}
+.sitem .slist .t{padding-right:24px}
+.sitem .slist .r{position:absolute;top:15px;right:0}
+.sparts{display:flex;flex-direction:column;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08);text-align:left}
+.sparts .sp{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sparts .spl{font-size:12px;font-weight:600;color:var(--dim-2);letter-spacing:.01em}
+.sparts .spn{font-size:14.5px;line-height:1.4;color:#e4e4e7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sparts .dim{color:var(--dim-2);font-size:13px}
+.sitem.open .sparts{display:none}
+.sitem .slist.done .sparts .spn{color:var(--dim)}
+.sitem .slist .r,.sitem .slist .r.on{color:var(--dim);font-weight:600;align-self:flex-start;gap:6px}
+.sst{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.3}
+.sst.next{background:rgba(207,230,78,.16);color:var(--accent)}
+.sst.done{background:none;color:var(--accent);padding-right:2px}
+.sst.prog{background:rgba(255,255,255,.08);color:#fff}
+.sitem.isnext{box-shadow:inset 0 0 0 1px rgba(207,230,78,.28)}
+#sessionList .grp .grpn{margin-left:10px;font-size:13px;font-weight:600;color:var(--dim-2);letter-spacing:0;text-transform:none}
 .sitem.open .sdet .chev{transform:none}
 .sdet .xr .chev{font-size:20px;color:var(--dim-2)}
 .xm b{font-size:17px;line-height:1.3}
