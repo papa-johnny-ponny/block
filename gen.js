@@ -559,7 +559,7 @@ function renderSuggest(){const o=G.o,items=assemble(G.picks,o);
     <p class="gwhy">${why()}</p>`;
   items.forEach(it=>{if(it.grp){h+=`<h4 class="ggrp">${esc(it.grp)}</h4>`;return;}
     if(!it.id){h+=`<div class="gplain"><b>${esc(it.n)}</b> · ${esc(it.s)}${it.nt?` · ${esc(it.nt)}`:''}</div>`;return;}
-    const ex=exOf({id:it.id}),th=window.blockThumb?blockThumb(ex,44):'';
+    const ex=exOf({id:it.id}),th=window.blockThumb?blockThumb(ex,56):'';
     if(it._p==null){h+=`<div class="grow"><button class="gex" data-x="${it.id}">${th}<span><b>${esc(ex.n)}</b><small>${esc(it.s)}${it.nt?` · ${esc(it.nt)}`:''}</small></span></button></div>`;return;}
     h+=`<div class="grow"><button class="gex" data-x="${it.id}">${th}<span><b>${esc(ex.n)}</b><small>${esc(it.s)}${it.nt?` · ${esc(it.nt)}`:''}</small></span></button>
       <button class="gsw${G.pickOpen===it._p?' on':''}" data-sw="${it._p}" aria-label="Swap ${esc(ex.n)}" aria-expanded="${G.pickOpen===it._p}">${SWAP_SVG}</button><button class="gdel" data-rm="${it._p}" aria-label="Remove ${esc(ex.n)}">${X_SVG}</button></div>`;

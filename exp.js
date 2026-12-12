@@ -133,7 +133,7 @@ function about(ex){
   if(STD[key])h+=level(key);
   const sim=similar(key,ex.n);
   if(sim.length)h+=`<div class="exsec exsim"><h3>Similar exercises</h3>${sim.map(k=>{const e=exOf({id:k});
-    return `<button class="xr" data-ex="${k}">${window.blockThumb?blockThumb(e,44):''}<span class="xm"><b>${esc(e.n)}</b><span class="xl"><span>${esc((MU[k]||[]).slice(0,2).join(' · '))}</span></span></span><span class="chev">›</span></button>`;}).join('')}</div>`;
+    return `<button class="xr" data-ex="${k}">${window.blockThumb?blockThumb(e,56):''}<span class="xm"><b>${esc(e.n)}</b><span class="xl"><span>${esc((MU[k]||[]).slice(0,2).join(' · '))}</span></span></span><span class="chev">›</span></button>`;}).join('')}</div>`;
   h+=`<div class="exsec"><h4>Your own video link</h4><div class="exvl"><input id="exVl" placeholder="Paste a YouTube link" value="${esc((S.video||{})[key]||'')}"><button class="btn-s" id="exVs">Save</button></div></div>`;
   if(String(key).startsWith('u_')&&S.customEx&&S.customEx[key])h+=`<button class="btn-s" style="width:100%;margin-top:20px" id="exDel">Remove from library</button>`;
   return h;

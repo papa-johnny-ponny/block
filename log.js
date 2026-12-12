@@ -683,12 +683,12 @@ paintItems=function(box,prog,sessKey,items){
     if(g&&pg!==g)w.innerHTML='<p class="sslab">Superset</p>';
     const right=`<span class="prog">${e.done?ICON.check:(P.sets>0&&e.sets?`${Math.min(e.sets,P.sets)}/${P.sets}`:'')}</span>`;
     if(edit){const c=document.createElement('div');c.className='xedit';
-      c.innerHTML=`<div class="xr">${exRowHTML(prog,sessKey,x,60,true,'')}</div><span class="ord"><button data-d="-1" ${ri===0?'disabled':''} aria-label="Move up">${ICON.up}</button>
+      c.innerHTML=`<div class="xr">${exRowHTML(prog,sessKey,x,68,true,'')}</div><span class="ord"><button data-d="-1" ${ri===0?'disabled':''} aria-label="Move up">${ICON.up}</button>
         <button data-d="1" ${ri===real.length-1?'disabled':''} aria-label="Move down">${ICON.down}</button></span>`;
       c.querySelectorAll('.ord button').forEach(b=>b.onclick=()=>{const o=real.map(r=>r.idx),j=ri+ +b.dataset.d;
         [o[ri],o[j]]=[o[j],o[ri]];S.order[sk]=o;save();renderSession();});
       w.appendChild(c);}
-    else{const b=document.createElement('button');b.className='xr'+(e.done?' done':'');b.innerHTML=exRowHTML(prog,sessKey,x,60,true,right);
+    else{const b=document.createElement('button');b.className='xr'+(e.done?' done':'');b.innerHTML=exRowHTML(prog,sessKey,x,68,true,right);
       b.onclick=ev=>{if(ev.target.closest('.th')&&window.exOpen)return exOpen(ex);openSheet(ex,{prog,sessKey,idx,sp,item});if(ev.target.closest('[data-eq]')){SHP='eq';renderSheet();}};w.appendChild(b);}
     box.appendChild(w);
   });
@@ -705,7 +705,7 @@ slDetail=function(P,d){
   const items=sessionOf(P.id,d.key).items;let h='';
   for(const x of items){
     if(x.item.grp){h+=sgbHTML(x.item.grp);continue;}
-    h+=`<button class="xr" data-pv="${x.idx}" aria-label="Preview ${esc(exFor(x.item,logKey(P.id,d.key,x.idx)).n)}">${exRowHTML(P.id,d.key,x,44,false,'<span class="chev">›</span>')}</button>`;}
+    h+=`<button class="xr" data-pv="${x.idx}" aria-label="Preview ${esc(exFor(x.item,logKey(P.id,d.key,x.idx)).n)}">${exRowHTML(P.id,d.key,x,64,false,'<span class="chev">›</span>')}</button>`;}
   return h+addonsHTML(P.id,d.key,'Add-ons · grip and neck, if you want')
     +`<div class="acts"><button class="btn-s on" data-go="start">Start session</button><button class="btn-s" data-go="open">Details</button></div>`;
 };
