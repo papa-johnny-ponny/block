@@ -83,7 +83,13 @@ const css2=`
 .adb.on{background:var(--surface-2);border-color:transparent;color:var(--accent)}
 @media (hover:hover) and (pointer:fine){.adb:hover{border-color:#fff;color:#fff}}
 .adb:active,.xr:active{transform:scale(.98)}
-.adb,.xr{transition:transform 140ms ease-out}`;
+.adb,.xr{transition:transform 140ms ease-out}
+/* exercise rows: the thumbnail is always taller than the text next to it, so the text sits centred with air
+   above and below. The width stays fixed (text lines up row to row); a row with a third line gets a taller thumbnail */
+.sdet>.xr .th,.ssw .xr .th,.xedit .xr .th,.exsim .xr .th{align-self:stretch;height:auto!important;min-height:var(--thw,64px)}
+.sdet>.xr .xm,.ssw .xr .xm,.xedit .xr .xm,.exsim .xr .xm{padding:10px 0}
+.ssw .xr .th,.xedit .xr .th{--thw:68px}
+.exsim .xr .th{--thw:56px}`;
 const st=document.createElement('style');st.textContent=css+css2+`
 .sltools{margin:6px 0 14px!important}
 #sessionList .sltools+.grp{margin-top:6px}
