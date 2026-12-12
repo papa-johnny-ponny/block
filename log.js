@@ -664,7 +664,7 @@ function addonsHTML(prog,key,title){const tips=tipsFor(prog,key);if(!tips.length
     tick='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const tp=String(title||'Add-ons · grip and neck, if you want').split(' · ');
   return `<div class="adc"><div class="adh"><b>${esc(tp[0])}</b>${tp.length>1?`<small>${esc(tp.slice(1).join(' · '))}</small>`:''}</div><div class="adl">${tips.map(t=>{const ex=exOf({id:t.id});
-    return `<div class="xr">${thumbHTML(ex,32)}<span class="xm"><b>${esc(ex.n)}</b><span class="xl"><span class="xrx">${esc(t.s)}${t.why==='pinned'?' · pinned':''}</span></span></span>
+    return `<div class="xr">${thumbHTML(ex,48)}<span class="xm"><b>${esc(ex.n)}</b><span class="xl"><span class="xrx">${esc(t.s)}${t.why==='pinned'?' · pinned':''}</span></span></span>
       <button class="adb ${t.on?'on':''}" data-add="${t.id}" data-s="${esc(t.s)}" aria-pressed="${t.on}" aria-label="${t.on?'Remove':'Add'} ${esc(ex.n)}">${t.on?tick:plus}</button></div>`;}).join('')}</div></div>`;}
 function wireAddons(root,prog,key,redraw){
   root.querySelectorAll('[data-add]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();addonToggle(prog,key,b.dataset.add,b.dataset.s);redraw();});}

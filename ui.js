@@ -90,6 +90,9 @@ const css2=`
 .sdet>.xr .xm,.ssw .xr .xm,.xedit .xr .xm,.exsim .xr .xm{padding:10px 0}
 .ssw .xr .th,.xedit .xr .th{--thw:68px}
 .exsim .xr .th{--thw:56px}
+/* add-ons: same rule, a size smaller */
+.adc .xr .th{align-self:stretch;height:auto!important;min-height:48px}
+.adc .xr .xm{padding:8px 0}
 /* two lines per row: the name and one line of plan */
 .xr .xl{flex-wrap:nowrap;min-width:0}
 .xr .xl>span:last-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
