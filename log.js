@@ -628,12 +628,10 @@ function guessEq(ex){const q=S.eq&&S.eq[ex.key.replace(/^x:/,'')];if(q)return q;
   return /deadlift|squat|bench|press|row|clean/.test(n)?'Barbell':'Equipment';
 }
 function exRowHTML(prog,key,x,size,withEq,right){
-  const k=logKey(prog,key,x.idx),ex=exFor(x.item,k),pl=planOf(prog,key,x,ex),e=entry(prog,key,x.idx);
-  const nt=[x.sp.nt,e.broke?'form broke':'',e.skip?'skipped today':''].filter(Boolean).join(' · ');
+  const k=logKey(prog,key,x.idx),ex=exFor(x.item,k),pl=planOf(prog,key,x,ex);
   const rx=[pl.n?`${pl.n} × ${pl.t||''}`.replace(/ × $/,' sets'):pl.t].filter(Boolean).join('');
   return `<span class="xr-in" style="display:contents">${thumbHTML(ex,size)}<span class="xm"><b>${esc(ex.n)}</b>
-    <span class="xl">${withEq&&x.item.id?`<span class="xeq" data-eq="1">${esc(guessEq({...ex,key:x.item.id}))} ${ICON.swap}</span>`:''}<span class="xrx">${esc(rx)}</span></span>
-    ${nt?`<small>${esc(nt)}</small>`:''}</span>${right||''}</span>`;
+    <span class="xl">${withEq&&x.item.id?`<span class="xeq" data-eq="1">${esc(guessEq({...ex,key:x.item.id}))} ${ICON.swap}</span>`:''}<span class="xrx">${esc(rx)}</span></span></span>${right||''}</span>`;
 }
 
 /* ----- add-ons: grip pairings you can add before or during a session ----- */

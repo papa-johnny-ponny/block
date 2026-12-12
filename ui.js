@@ -89,7 +89,11 @@ const css2=`
 .sdet>.xr .th,.ssw .xr .th,.xedit .xr .th,.exsim .xr .th{align-self:stretch;height:auto!important;min-height:var(--thw,64px)}
 .sdet>.xr .xm,.ssw .xr .xm,.xedit .xr .xm,.exsim .xr .xm{padding:10px 0}
 .ssw .xr .th,.xedit .xr .th{--thw:68px}
-.exsim .xr .th{--thw:56px}`;
+.exsim .xr .th{--thw:56px}
+/* two lines per row: the name and one line of plan */
+.xr .xl{flex-wrap:nowrap;min-width:0}
+.xr .xl>span:last-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xr .xl .xeq{flex:none}`;
 const st=document.createElement('style');st.textContent=css+css2+`
 .sltools{margin:6px 0 14px!important}
 #sessionList .sltools+.grp{margin-top:6px}
