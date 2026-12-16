@@ -66,7 +66,7 @@ function nextIn(pid){const P=progById(pid);if(!P)return null;
     if(!r.length||sessDone(pid,d.key))continue;const k=kindOf(pid,d);if(off.has(k)&&k!=='test')continue;return {pid,key:d.key,kind:k};}
   return null;}
 function lastKinds(){const out={},prog={};const now=Date.now();
-  (S.sessions||[]).forEach(s=>{if(!s||!s.start||s.start>now)return;const P=progById(s.prog);if(!P)return;
+  (S.sessions||[]).forEach(s=>{if(!s||!s.start||s.start>now||!liveSess(s))return;const P=progById(s.prog);if(!P)return;
     prog[s.prog]=Math.max(prog[s.prog]||0,s.start);
     const d=P.shape==='days'?(P.days||[]).find(x=>x.key===s.key):null;const k=d?kindOf(s.prog,d):'full';
     out[k]=Math.max(out[k]||0,s.start);});

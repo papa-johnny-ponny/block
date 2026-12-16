@@ -312,6 +312,7 @@ select{-webkit-appearance:none;appearance:none;font-size:15px;margin-bottom:8px}
 .preset{display:block;margin:2px auto 0;color:var(--dim-2);font-size:12px;font-weight:600;text-align:center}
 .pnow{text-align:center;margin:10px 0 0}.pnow b{font-size:18px;font-weight:700}.pnow small{display:block;color:var(--dim);font-size:13px;margin-top:3px}
 .pprev{text-align:center;color:var(--dim-2);font-size:12px;margin:5px 0 0}
+.pprog{text-align:center;color:var(--accent);font-size:12.5px;font-weight:600;line-height:1.4;margin:6px auto 0;max-width:300px}
 .pacts{display:flex;gap:8px;margin:14px 0 0}
 .pacts .btn-s{flex:0 0 auto}
 .pgo{flex:1;background:#fff;color:#000;border-radius:16px;padding:16px;font-size:17px;font-weight:700;text-align:center}
@@ -2284,6 +2285,19 @@ function historyOf(exKey){const by={};
 function setTxt(r){if(r.score!=null)return `${r.score} ${UNITS[r.unit]||''}`.trim();
   const a=[];if(r.kg)a.push(`${r.kg} kg`);if(r.reps)a.push(`${r.reps}`);
   let s=a.join(' × ')||'done';if(r.rir!=null)s+=` · ${r.rir>=3?'3+':r.rir} RIR`;return s;}
+/* Programs with P.progress={kg,clean} and items with pr:'kg'|'reps' get a hint from the log:
+   the same slot (session title + position) in earlier sessions of the program, clean = every set at target */
+function progHint(prog,key,x,P,ex,sid){const Pg=progById(prog),pr=x.item&&x.item.pr;if(!Pg||!Pg.progress||!pr||!(P.sets>0))return '';
+  const days=Pg.days||[],title=k=>(days.find(d=>d.key===k)||{}).n,me=title(key);if(!me)return '';
+  const tgt=i=>P.wave?P.wave[i]||P.wave[P.wave.length-1]:P.reps||0;
+  const hist=historyOf(ex.key).filter(s=>s[0].sid!==sid&&s[0].prog===prog&&s[0].idx===x.idx&&title(s[0].key)===me&&!s[0].warm).slice(0,Pg.progress.clean||2);
+  if(!hist.length)return '';
+  const clean=s=>{const w=s.filter(r=>!r.warm);return w.length>=P.sets&&w.slice(0,P.sets).every((r,i)=>(r.reps||0)>=tgt(i));};
+  const lvl=pr==='kg'?'load':'level';
+  if(!clean(hist[0])){const w=hist[0].filter(r=>!r.warm),ok=w.filter((r,i)=>(r.reps||0)>=tgt(i)).length;
+    return `Last time ${ok} of ${P.sets} sets hit the target. Stay at that ${lvl} until every rep is clean.`;}
+  if(hist.length>=(Pg.progress.clean||2)&&hist.every(clean))return pr==='kg'?`Clean ${hist.length} times in a row: add ${Pg.progress.kg||2.5} kg (or use a thinner band) today.`:'Clean twice in a row: add a rep to the last sets today.';
+  return `Clean last time. One more clean session at this ${lvl}, then move up.`;}
 function prevLine(exKey,sid){const p=previousOf(exKey,sid);if(!p||!p.length)return '';
   return `Last time · ${fmtDate(p[0].t)} · ${p.map(setTxt).join(', ')}`;}
 function defaultsFor(prog,key,x,n,sid){
@@ -2491,6 +2505,7 @@ function plRender(){
     if(!PL.v||PL.v.k!==vk)PL.v={k:vk,reps:d.reps,kg:d.kg};
     g+=`<div class="pnow"><b>${esc(ex.n)}</b><small>${e.skip?'Skipped today':(P.sets>0?(e.sets>=P.sets?`All ${P.sets} sets logged`:`Set ${n} of ${P.sets} · ${esc(P.label)}`):esc(P.label))}${x.sp.nt?` · ${esc(x.sp.nt)}`:''}</small></div>`;
     if(d.prev&&P.sets>0)g+=`<p class="pprev">Last time · ${esc(d.prev)}</p>`;
+    {const hint=progHint(PL.prog,PL.key,x,P,ex,PL.sid);if(hint)g+=`<p class="pprog">${esc(hint)}</p>`;}
     if(P.sets>0&&!e.skip){
       L.innerHTML=stepHTML('plReps','reps',PL.v.reps);
       R.innerHTML=stepHTML('plKg','kg',PL.v.kg);
