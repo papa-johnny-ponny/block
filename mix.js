@@ -100,11 +100,14 @@ function suggest(){const list=ids(),pr={};list.forEach(pid=>{pr[pid]=profile(pid
     [...list].reverse().forEach(pid=>{if(!pr[pid])return;const onK=Object.keys(pr[pid].per).filter(z=>!off[pid].has(z));if(onK.length<2)return;
       const tot=onK.reduce((a,z)=>a+pr[pid].per[z],0)||1;
       Object.entries(pr[pid].per).forEach(([k,v])=>{if(off[pid].has(k))return;
+      if(k==='pull'||k==='push')return;/* the balance core stays */
+      if(pid===list[0]&&HEAVY.has(k))return;/* so does the main program's strength work */
       const left=list.some(o=>o!==pid&&pr[o]&&pr[o].per[k]&&!off[o].has(k));
       const cost=(pid===list[0]?2:0)+(left?0:1.5)+v/tot*2+(HEAVY.has(k)?.3:0);
       if(!worst||cost<worst.cost)worst={pid,k,v,cost};});});
     if(!worst)break;off[worst.pid].add(worst.k);
     why.push(`<b>${KINDS[worst.k]}</b> off in ${esc(pr[worst.pid].P.n)} to fit ${per} training days.`);}
+  const t=total();if(t>per+.5)why.push(`Still about ${fmt(t)} sessions a week, more than ${per} days. Remove a program, or pick more days.`);
   if(!why.length)why.push('The programs fit together as they are. Nothing needs to be turned off.');
   return {off,why,total:total()};}
 const fmt=v=>{const r=Math.round(v*2)/2;return (r%1?r.toFixed(1):String(r)).replace('.0','');};
