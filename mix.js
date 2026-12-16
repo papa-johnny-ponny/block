@@ -25,7 +25,7 @@ const RX={pull:/pull-?ups?|chin|\brows?\b|pulldown|muscle-?up|face pull|curl|lat
   core:/core|plank|sit-?up|crunch|hollow|leg raise|v-up|twist|ab wheel|rollout|l-sit/i,
   mobility:/mobility|stretch|yoga|warm-?up routine|recovery|rest-day/i};
 const TITLE=[[/\bpull\b/i,'pull'],[/\bpush\b/i,'push'],[/\blegs?\b|\blower\b/i,'legs'],[/\bupper\b/i,'upper'],[/full[- ]?body/i,'full'],
-  [/cardio|run|sprint|conditioning|interval/i,'cardio'],[/\bcore\b|\babs\b/i,'core'],[/mobility|stretch|recovery/i,'mobility'],[/\btest\b|\bmax\b|record attempt/i,'test']];
+  [/cardio|run|sprint|conditioning|interval/i,'cardio'],[/\bcore\b|\babs\b/i,'core'],[/mobility|stretch|recovery|\brest\b/i,'mobility'],[/\btest\b|\bmax\b|record attempt/i,'test']];
 const memo=new Map();
 function kindOf(pid,d){const ck=pid+'|'+d.key;if(memo.has(ck))return memo.get(ck);
   const title=`${d.n||''} ${d.eyebrow||''}`;let hits=TITLE.filter(([r])=>r.test(title)).map(x=>x[1]);
@@ -43,7 +43,9 @@ function kindOf(pid,d){const ck=pid+'|'+d.key;if(memo.has(ck))return memo.get(ck
   memo.set(ck,k);return k;}
 
 /* sessions per week a program asks for: from "Week N" labels, else assume three */
-function weeks(P){const w=new Set();(P.days||[]).forEach(d=>{const m=`${d.eyebrow||''} ${d.sec||''}`.match(/week\s*(\d+)/i);if(m)w.add(+m[1]);});return w.size||Math.max(1,Math.round((P.days||[]).length/3));}
+function weeks(P){const w=new Set();(P.days||[]).forEach(d=>{const m=`${d.eyebrow||''} ${d.sec||''}`.match(/week\s*(\d+)/i);if(m)w.add(+m[1]);});if(w.size)return w.size;
+  const n=(P.days||[]).length,f=String(P.sub||'').match(/(\d+)(?:[–-](\d+))?\s*(?:days|sessions|x)\s*(?:a|per|\/)\s*week/i);
+  if(f)return Math.max(1,n/((+f[1]+(+f[2]||+f[1]))/2));return n<=7?1:n/4;}
 function profile(pid){const P=progById(pid);if(!P||P.shape!=='days')return null;
   const by={};(P.days||[]).forEach(d=>{const k=kindOf(pid,d);if(k==='test')return;by[k]=(by[k]||0)+1;});
   const wk=weeks(P),per={};Object.keys(by).forEach(k=>{per[k]=by[k]/wk;});
@@ -88,16 +90,18 @@ function suggest(){const list=ids(),pr={};list.forEach(pid=>{pr[pid]=profile(pid
     const share=pid=>{const p=pr[pid].per,t=Object.values(p).reduce((a,b)=>a+b,0)||1;return p[k]/t;};
     has.sort((a,b)=>share(b)-share(a)||list.indexOf(a)-list.indexOf(b));
     let sum=0;const keep=[];
-    has.forEach((pid,i)=>{const v=pr[pid].per[k];if(i===0||sum+v<=CAP[k]+.01){keep.push(pid);sum+=v;}else off[pid].add(k);});
+    has.forEach((pid,i)=>{const v=pr[pid].per[k],only=Object.keys(pr[pid].per).every(z=>z===k||off[pid].has(z));if(i===0||only||sum+v<=CAP[k]+.01){keep.push(pid);sum+=v;}else off[pid].add(k);});
     const dropped=has.filter(pid=>!keep.includes(pid));
-    if(dropped.length)why.push(`<b>${KINDS[k]}</b> from ${keep.map(pid=>esc(pr[pid].P.n)).join(' and ')} (${fmt(sum)} a week). Off in ${dropped.map(pid=>esc(pr[pid].P.n)).join(', ')}, so the same muscles get two days to recover.`);});
+    if(dropped.length)why.push(`<b>${KINDS[k]}</b> from ${keep.map(pid=>esc(pr[pid].P.n)).join(' and ')} (${fmt(sum)} a week). Off in ${dropped.map(pid=>esc(pr[pid].P.n)).join(', ')}, ${HEAVY.has(k)?'so the same muscles get time to recover':'so you don\'t do it twice'}.`);});
   /* then fit the week: drop what the main program is least about, from the extra programs first */
   const total=()=>list.reduce((a,pid)=>a+(pr[pid]?Object.entries(pr[pid].per).filter(([k])=>!off[pid].has(k)).reduce((x,[,v])=>x+v,0):0),0);
   let guard=0;
   while(total()>per+.5&&guard++<40){let worst=null;
-    [...list].reverse().forEach(pid=>{if(!pr[pid])return;Object.entries(pr[pid].per).forEach(([k,v])=>{if(off[pid].has(k))return;
+    [...list].reverse().forEach(pid=>{if(!pr[pid])return;const onK=Object.keys(pr[pid].per).filter(z=>!off[pid].has(z));if(onK.length<2)return;
+      const tot=onK.reduce((a,z)=>a+pr[pid].per[z],0)||1;
+      Object.entries(pr[pid].per).forEach(([k,v])=>{if(off[pid].has(k))return;
       const left=list.some(o=>o!==pid&&pr[o]&&pr[o].per[k]&&!off[o].has(k));
-      const cost=(pid===list[0]?2:0)+(left?0:1.5)+(HEAVY.has(k)?.5:0)+(k==='pull'||k==='push'?.3:0);
+      const cost=(pid===list[0]?2:0)+(left?0:1.5)+v/tot*2+(HEAVY.has(k)?.3:0);
       if(!worst||cost<worst.cost)worst={pid,k,v,cost};});});
     if(!worst)break;off[worst.pid].add(worst.k);
     why.push(`<b>${KINDS[worst.k]}</b> off in ${esc(pr[worst.pid].P.n)} to fit ${per} training days.`);}
