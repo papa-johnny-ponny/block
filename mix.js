@@ -88,7 +88,8 @@ function suggest(){const list=ids(),pr={};list.forEach(pid=>{pr[pid]=profile(pid
   /* each kind goes to the program that is most about it; the others keep it only if there is room */
   kinds.forEach(k=>{const has=list.filter(pid=>pr[pid]&&pr[pid].per[k]);if(!has.length)return;
     const share=pid=>{const p=pr[pid].per,t=Object.values(p).reduce((a,b)=>a+b,0)||1;return p[k]/t;};
-    has.sort((a,b)=>share(b)-share(a)||list.indexOf(a)-list.indexOf(b));
+    const w8=pid=>share(pid)+(pid===list[0]?.5:0);/* the main program keeps what it is built on */
+    has.sort((a,b)=>w8(b)-w8(a)||list.indexOf(a)-list.indexOf(b));
     let sum=0;const keep=[];
     has.forEach((pid,i)=>{const v=pr[pid].per[k],only=Object.keys(pr[pid].per).every(z=>z===k||off[pid].has(z));if(i===0||only||sum+v<=CAP[k]+.01){keep.push(pid);sum+=v;}else off[pid].add(k);});
     const dropped=has.filter(pid=>!keep.includes(pid));
