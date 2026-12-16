@@ -297,6 +297,8 @@ if(inc||qs.has('clip')){history.replaceState(null,'',location.pathname);
   const open=async()=>{const Y=window.BLOCK_SYNC,link=linkIn(inc)||inc,{cap,user}=capOf(qs.get('cap')),img=imgOk(qs.get('img'));
     const pre={n:nameOf(cap)||(user?`Clip from @${user}`:''),cap};
     if(!link)return clipDialog('',null,toLib,{note:'No link came through from the Shortcut. Paste it here, or share the post again.'});
+    /* a web page, not a video: that is a program to import, not a clip */
+    if(window.blockImport&&blockImport.isPage(link)){show('home');renderHome();return blockImport.open(null,link);}
     let signed=false;try{signed=!!(Y&&Y.signedIn());}catch(e){}
     const thumbP=thumbFrom(img);
     /* signed in: wait for the first sync so this (maybe days old) copy is current before writing,
@@ -308,7 +310,8 @@ if(inc||qs.has('clip')){history.replaceState(null,'',location.pathname);
     if(r.old){toast(`Already saved · ${S.clips[r.k].n}`,'Open',()=>exOpen(exOf({id:r.k})));return;}
     const k=r.k,edit=()=>clipDialog(S.clips[k].v,k,x=>{toLib();if(x)exOpen(exOf({id:x}));});
     const t2=toast(signed?`Saved · ${S.clips[k].n}`:`Saved in this browser only · sign in to sync`,'Edit',edit);
-    if(cap&&window.blockAI&&blockAI.ready()){aiTried[k]=1;try{if(await aiFill(k)){renderLibrary();t2.set(`Saved · ${S.clips[k].n}`);}}catch(e){}}};
+    if(cap&&window.blockAI&&blockAI.ready()){aiTried[k]=1;try{if(await aiFill(k)){renderLibrary();t2.set(`Saved · ${S.clips[k].n}`);}}catch(e){}}
+    if(window.blockImport)setTimeout(()=>blockImport.offerFromClip(k),3500);};
   setTimeout(open,400);}
 
 /* ----- inbox: the Shortcut sends clips straight to the account, so they reach the
@@ -324,16 +327,19 @@ async function pullInbox(){const Y=window.BLOCK_SYNC;if(pulling||!Y||!Y.signedIn
     const ids=Object.keys(box).sort();if(!ids.length)return;
     const items=ids.map(id=>{const x=box[id]||{},{cap,user}=capOf(x.cap);return{link:linkIn(x.v),cap,user,img:imgOk(x.img),t:+x.t||Date.now()};});
     const ths=await Promise.all(items.map(x=>thumbFrom(x.img)));
-    merge();const added=[];
-    items.forEach((x,i)=>{if(!x.link)return;const r=addClip(x.link,x.cap,x.user,ths[i],x.t);if((!r.old||r.upd)&&!added.includes(r.k))added.push(r.k);});
+    merge();const added=[],pages=[];
+    items.forEach((x,i)=>{if(!x.link)return;if(window.blockImport&&blockImport.isPage(x.link)){pages.push(x.link);return;}const r=addClip(x.link,x.cap,x.user,ths[i],x.t);if((!r.old||r.upd)&&!added.includes(r.k))added.push(r.k);});
     save();
     await sbA('POST','/rest/v1/rpc/block_clip_done',{ids});   /* only these: one shared meanwhile stays */
+    if(pages.length)setTimeout(()=>toast('Shared a web page · import it as a program?','Import',()=>blockImport.open(null,pages[pages.length-1])),added.length?5000:300);
     if(!added.length)return;
     const lib=document.getElementById('v-library');if(lib&&!lib.classList.contains('hide'))renderLibrary();
     const one=added.length===1,t=toast(one?`New clip · ${S.clips[added[0]].n}`:`${added.length} new clips from Instagram`,one?'Open':'Show',
       ()=>{if(one)exOpen(exOf({id:added[0]}));else{show('library');renderLibrary();}});
     if(window.blockAI&&blockAI.ready()){let any=false;for(const k of added.slice(0,3)){aiTried[k]=1;try{any=(await aiFill(k))||any;}catch(e){}}
       if(any){if(one)t.set(`New clip · ${S.clips[added[0]].n}`);if(lib&&!lib.classList.contains('hide'))renderLibrary();}}
+    /* a shared caption that reads like a plan: offer to turn it into a program */
+    const plan=window.blockImport&&added.find(k=>blockImport.looksLikeProgram((S.clips[k]||{}).cap));if(plan)setTimeout(()=>blockImport.offerFromClip(plan),4000);
   }catch(e){}finally{pulling=false;}}
 window.blockClipPull=pullInbox;window.blockToast=toast;
 setTimeout(pullInbox,1500);

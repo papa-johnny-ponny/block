@@ -700,8 +700,9 @@ function infoOf(g){const p=g.p||{},o=g.o||DEF,dl=p.weeks?deloadWeeks(p):[];
 function syncProgs(){if(typeof S==='undefined'||!S)return;S.myProgs=S.myProgs||[];
   for(let i=PROGRAMS.length-1;i>=0;i--)if(PROGRAMS[i].gen)PROGRAMS.splice(i,1);
   const at=PROGRAMS.findIndex(p=>p.id==='custom');
-  PROGRAMS.splice(at<0?PROGRAMS.length:at,0,...S.myProgs.map(g=>({id:g.id,n:g.n,sub:g.sub,shape:'days',days:g.days,type:g.type,gen:true})));
-  S.myProgs.forEach(g=>{INFO[g.id]=infoOf(g);});}
+  PROGRAMS.splice(at<0?PROGRAMS.length:at,0,...S.myProgs.map(g=>({id:g.id,n:g.n,sub:g.sub,shape:'days',days:g.days,type:g.type,gen:true,...(g.tabs?{tabs:g.tabs}:{})})));
+  /* imported programs carry their own info page and the exercises the library did not have */
+  S.myProgs.forEach(g=>{INFO[g.id]=g.info||infoOf(g);if(g.ex)Object.keys(g.ex).forEach(k=>{if(!EX[k])EX[k]=g.ex[k];});});}
 syncProgs();
 const _show2=show;show=function(v){syncProgs();_show2(v);};
 

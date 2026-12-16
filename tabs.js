@@ -18,6 +18,7 @@ const IC={
   build:svg('<path d="M5 6h14M5 12h14M5 18h9"/>'),
   run:svg('<circle cx="14.5" cy="4.8" r="1.8"/><path d="M8.5 21l2.5-5 3 2.5V21M6 12.5l3-3.5 3.5.8 2.5 3 3 .7M11 16l1.5-6"/>'),
   past:svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  imp:svg('<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M12.5 11v6M10 14.5l2.5 2.5 2.5-2.5"/>'),
   check:svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>',22),
   grip:svg('<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',22),
   minus:svg('<path d="M7 12h10"/>',16)};
@@ -185,11 +186,12 @@ window.blockSheet={open:openSheet,close:closeSheet};
 
 /* + : start something */
 const NEW=[['gen','Generate a session','Pick time, focus and equipment, get a session'],['build','Build it yourself','Choose exercises from the library'],
-  ['run','Run or sprints','An easy run, tempo, intervals or a sprint session'],['past','Log a past session','Add training you did without the app']];
+  ['run','Run or sprints','An easy run, tempo, intervals or a sprint session'],['past','Log a past session','Add training you did without the app'],
+  ['imp','Import a program','From a PDF, a photo, a link or pasted text']];
 $('tbPlus').onclick=()=>openSheet(`<h3>New</h3><p class="sub">Start a session now, or log one you already did.</p>
   ${NEW.map(([k,b,s])=>`<button class="tsrow" data-n="${k}"><span class="tsi">${IC[k]}</span><span><b>${b}</b><small>${s}</small></span></button>`).join('')}`,
   box=>box.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{closeSheet();const k=b.dataset.n;
-    if(k==='gen')blockGo('gen');else if(k==='run')blockGo('run');else if(k==='build')buildOpen(null);
+    if(k==='gen')blockGo('gen');else if(k==='run')blockGo('run');else if(k==='build')buildOpen(null);else if(k==='imp'){if(window.blockImport)setTimeout(()=>blockImport.open(),280);}
     else{blockGo('home');CAL.day=ymd(Date.now());CAL.form=true;renderHome();const w=home.querySelector('.hmod[data-mod="cal"]');
       if(w){w.hidden=false;setTimeout(()=>w.scrollIntoView({block:'start',behavior:RM()?'auto':'smooth'}),60);}}}));
 

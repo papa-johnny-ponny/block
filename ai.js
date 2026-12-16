@@ -63,7 +63,7 @@ async function claudeClient(key){
   if(!SDK){const m=await import('https://esm.sh/@anthropic-ai/sdk@0.136.0');SDK=m.default||m.Anthropic;}
   return new SDK({apiKey:key,dangerouslyAllowBrowser:true});}
 /* one request: text back, or parsed JSON when a schema is given */
-async function ask({system,prompt,messages,schema,effort='low',maxTokens=4000}){
+async function ask({system,prompt,messages,schema,effort='low',maxTokens=4000,tools}){
   const msgs=messages&&messages.length?messages:[{role:'user',content:prompt}];
   const c=cfg();if(!c.key)throw new Error('Add an API key in Settings → AI coach first.');
   if(c.provider==='openai'){
@@ -76,19 +76,23 @@ async function ask({system,prompt,messages,schema,effort='low',maxTokens=4000}){
     const text=((j.choices||[])[0]||{}).message?.content||'';
     return schema?JSON.parse(text):text;}
   const client=await claudeClient(c.key),model=c.model||'claude-opus-5-5';
-  const req={model,max_tokens:maxTokens,system,messages:msgs,
+  const req={model,max_tokens:maxTokens,system,messages:msgs,...(tools?{tools}:{}),
     output_config:{effort,...(schema?{format:{type:'json_schema',schema}}:{})}};
   let r;
   try{
-    if(model==='claude-haiku-5-5')r=await client.messages.create(req);
-    /* if a safety classifier declines, the API retries on a fallback model in the same call */
-    else r=await client.beta.messages.create({...req,betas:['server-side-fallback-2026-07-01'],fallbacks:'default'});
+    const once=q=>model==='claude-haiku-5-5'?client.messages.create(q)
+      /* if a safety classifier declines, the API retries on a fallback model in the same call */
+      :client.beta.messages.create({...q,betas:['server-side-fallback-2026-07-01'],fallbacks:'default'});
+    r=await once(req);
+    /* server tools (web fetch) can pause a long turn: send it back to continue, a few times at most */
+    for(let i=0;i<4&&r.stop_reason==='pause_turn';i++)r=await once({...req,messages:[...msgs,{role:'assistant',content:r.content}]});
   }catch(e){
     if(e&&e.status===401)throw new Error('The API key was not accepted.');
     if(e&&e.status===429)throw new Error('Rate limited. Try again in a minute.');
     if(e&&e.status>=500)throw new Error('Anthropic had a server error. Try again.');
     throw new Error((e&&e.message)||'Could not reach Anthropic.');}
   if(r.stop_reason==='refusal')throw new Error('The model declined this one.');
+  if(r.stop_reason==='max_tokens')throw new Error('The answer got too long and was cut off.');
   const text=r.content.filter(b=>b.type==='text').map(b=>b.text).join('');
   return schema?JSON.parse(text):text;}
 /* JSON-schema helper: every property required, no extras (works for both providers' strict modes) */
