@@ -229,6 +229,7 @@ renderProgram=function(){_rp.apply(this,arguments);const cur=document.getElement
       if(pid===S.active||!S.active){openPlan();return;}
       if(m.ids.includes(pid)){m.ids=m.ids.filter(x=>x!==pid);delete m.off[pid];save();renderProgram();return;}
       m.ids.push(pid);save();renderProgram();openPlan();};}
+  {const acts=cur.parentElement;if(acts){acts.style.flexWrap='wrap';acts.style.gap='8px';}}
   const P=progById(S.prog),m=M();
   const show=S.prog!=='custom'&&P&&P.shape==='days'&&S.active;
   b.classList.toggle('hide',!show);if(!show)return;
