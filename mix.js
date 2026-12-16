@@ -45,7 +45,8 @@ function kindOf(pid,d){const ck=pid+'|'+d.key;if(memo.has(ck))return memo.get(ck
 /* sessions per week a program asks for: from "Week N" labels, else assume three */
 function weeks(P){const w=new Set();(P.days||[]).forEach(d=>{const m=`${d.eyebrow||''} ${d.sec||''}`.match(/week\s*(\d+)/i);if(m)w.add(+m[1]);});if(w.size)return w.size;
   const n=(P.days||[]).length,f=String(P.sub||'').match(/(\d+)(?:[–-](\d+))?\s*(?:days|sessions|x)\s*(?:a|per|\/)\s*week/i);
-  if(f)return Math.max(1,n/((+f[1]+(+f[2]||+f[1]))/2));return n<=7?1:n/4;}
+  if(f)return Math.max(1,n/((+f[1]+(+f[2]||+f[1]))/2));
+  const weekly=n>=6&&n<=7||(n<=7&&(P.days||[]).some(d=>/\brest\b/i.test(d.n||'')));return weekly?1:Math.max(1,n/3);}
 function profile(pid){const P=progById(pid);if(!P||P.shape!=='days')return null;
   const by={};(P.days||[]).forEach(d=>{const k=kindOf(pid,d);if(k==='test')return;by[k]=(by[k]||0)+1;});
   const wk=weeks(P),per={};Object.keys(by).forEach(k=>{per[k]=by[k]/wk;});
